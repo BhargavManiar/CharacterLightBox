@@ -1,0 +1,71 @@
+# Character Light Box
+
+An alphabet letter character light box with lighting animations and web ui control.
+
+## Libraries to Install
+
+### Libraries
+
+```plain
+Adafruit NeoPixel     1.16.0
+```
+
+### Board Support Packages
+
+```plain
+esp32:esp32     3.3.12
+```
+
+### How to setup project dependencies with Arduino CLI
+
+```bash
+arduino-cli core update-index
+arduino-cli core install esp32:esp32@3.3.12
+arduino-cli lib install "Adafruit NeoPixel@1.16.0"
+```
+
+## Setup, Compile and Upload
+
+### Setup secrets file
+
+1. Rename `secrets.h.exampl.e` to `secrets.h`.
+2. Set your `WIFI_SSID`, `WIFI_PASSWORD`, `OTA_PASSWORD` and `OTA_HOSTNAME` values.
+
+### Compile & Upload
+
+After the above has been complete you can compile and upload to the ESP32-C3.
+You can compile and upload from the VSCode Arduino IDE Community Edition extension or Arduino IDE by using the verify and upload buttons.
+
+The instructions below are if you want to use the devcontiner or commandline.
+
+If you are using the devcontiner on Windows you can share the port to the devcontiner using `usbipd`.
+
+Note in the below extract x and y are the numbers associated with the busid.
+
+```powershell
+usbipd list
+usbipd bind -b x-y
+udbipd attach --wsl -b x-y
+```
+
+#### Compile
+
+```bash
+arduino-cli compile --fqbn esp32:esp32:esp32c3 character_light_box --build-path ./character_light_box/build 
+```
+
+#### Upload
+
+##### Over USB
+
+```bash
+arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3 character_light_box
+```
+
+##### Over Wi-Fi
+
+Please note uploading over Wi-Fi is not working from the devcontiner, the following command should be run from the host.
+
+```bash
+arduino-cli upload -p <ip-address> --protocol network --fqbn esp32:esp32:esp32c3 --upload-field password=YOUR_OTA_PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
+```
