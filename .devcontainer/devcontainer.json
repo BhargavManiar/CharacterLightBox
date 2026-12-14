@@ -1,0 +1,36 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/ubuntu
+{
+	"name": "ESP32 Dev Container",
+	"build": { "dockerfile": "Dockerfile" },
+
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	// "forwardPorts": [],
+
+	"runArgs": ["--privileged", "-v", "/dev:/dev"],
+
+	// Use 'postCreateCommand' to run commands after the container is created.
+	"postCreateCommand": "sudo usermod -aG dialout '$(id -un)' || true",
+
+	// Configure tool-specific properties.
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-vscode.vscode-serial-monitor",
+				"ms-vscode.cpptools",
+				"vscode-arduino.vscode-arduino-community",
+				"DavidAnson.vscode-markdownlint"
+			],
+			"settings": {
+				"arduino.path": "/usr/local/bin/",
+				"arduino.commandPath": "arduino-cli",
+				"arduino.useArduinoCli": true
+			}
+    	}
+	},
+
+	"remoteUser": "root"
+}

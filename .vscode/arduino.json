@@ -1,0 +1,8 @@
+{
+    "configuration": "JTAGAdapter=default,CDCOnBoot=default,PartitionScheme=default,CPUFreq=160,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none,EraseFlash=none,ZigbeeMode=default",
+    "board": "esp32:esp32:esp32c3",
+    "sketch": "character_light_box/character_light_box.ino",
+    "port": "/dev/ttyACM0",
+    "output": "./character_light_box/build",
+    "arduino.enableCache": true
+}
