@@ -1,4 +1,4 @@
-# Referneces
+# References
 
 Alphabet Used Character Outline - <https://uk.pinterest.com/pin/big-printable-cut-out-letters-pdf-for-creative-projects--39688040459520879/>
 
