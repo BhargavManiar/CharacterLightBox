@@ -43,8 +43,8 @@ const char PAGE_TAIL[] PROGMEM = R"HTML(
 <p>Fade time: <span id="fv"></span> s</p>
 <input type="range" min="5" max="100" id="fs" oninput="setFade(this.value)">
 </div>
-<p>Brightness: <span id="bv"></span></p>
-<input type="range" min="1" max="255" id="br" oninput="setBright(this.value)">
+<p>Brightness: <span id="bv"></span>%</p>
+<input type="range" min="1" max="100" id="br" oninput="setBright(this.value)">
 <p><a href="/update" style="color:#777">Firmware update</a></p>
 <script>
 function setAnim(n,el){
@@ -81,12 +81,13 @@ let t;
 function setBright(v){
   document.getElementById('bv').textContent=v;
   clearTimeout(t);
-  t=setTimeout(()=>fetch('/brightness?v='+v),100);
+  t=setTimeout(()=>fetch('/brightness?v='+Math.max(1,Math.round(v*255/100))),100);
 }
 fetch('/state').then(r=>r.json()).then(s=>{
-  document.getElementById('br').value=s.brightness;
+  const pct=Math.max(1,Math.round(s.brightness*100/255));
+  document.getElementById('br').value=pct;
   if(s.color)document.getElementById('col').value=s.color;
-  document.getElementById('bv').textContent=s.brightness;
+  document.getElementById('bv').textContent=pct;
   if(s.fade){
     document.getElementById('fs').value=s.fade/100;
     document.getElementById('fv').textContent=(s.fade/1000).toFixed(1);
@@ -144,7 +145,7 @@ void handleState() {
   snprintf(hex, sizeof(hex), "#%02x%02x%02x", solidR, solidG, solidB);
   String json = "{\"anim\":" + String((int)currentAnim) +
                 ",\"brightness\":" + String(strip.getBrightness()) +
-                ",\"color\":\"" + String(hex) +
+                ",\"color\":\"" + String(hex) + "\"" +
                 ",\"fade\":" + String((int)fadeMs) + "}";
   server.send(200, "application/json", json);
 }
