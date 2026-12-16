@@ -51,7 +51,7 @@ udbipd attach --wsl -b x-y
 #### Compile
 
 ```bash
-arduino-cli compile --fqbn esp32:esp32:esp32c3 character_light_box --build-path ./character_light_box/build 
+arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs character_light_box --build-path ./character_light_box/build 
 ```
 
 #### Upload
@@ -59,13 +59,12 @@ arduino-cli compile --fqbn esp32:esp32:esp32c3 character_light_box --build-path 
 ##### Over USB
 
 ```bash
-arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3 character_light_box
-```
+arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --input-file ./character_light_box/build/character_light_box.ino.bin
 
 ##### Over Wi-Fi
 
 Please note uploading over Wi-Fi is not working from the devcontiner, the following command should be run from the host.
 
 ```bash
-arduino-cli upload -p <ip-address> --protocol network --fqbn esp32:esp32:esp32c3 --upload-field password=YOUR_OTA_PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
+arduino-cli upload -p <ip-address> --protocol network --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --upload-field password=YOUR_OTA_PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
 ```
