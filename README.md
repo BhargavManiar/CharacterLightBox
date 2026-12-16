@@ -60,6 +60,7 @@ arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs charac
 
 ```bash
 arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --input-file ./character_light_box/build/character_light_box.ino.bin
+```
 
 ##### Over Wi-Fi
 
