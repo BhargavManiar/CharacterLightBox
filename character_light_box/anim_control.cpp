@@ -1,3 +1,4 @@
+#include <Preferences.h>
 #include "anim_control.h"
 #include "matrix.h"
 #include "animations.h"
@@ -41,6 +42,62 @@ void animTask(void*) {
     vTaskDelay(1);
   }
 }
+
+volatile int lastAnim = 0;
+
+void selectAnimation(int n) {
+  currentAnim = n;
+  if (n >= 0 && n != lastAnim) {   // remember the last real selection, including across reboots
+    lastAnim = n;
+    Preferences p;
+    p.begin("led", false);
+    p.putInt("anim", n);
+    p.end();
+  }
+}
+
+void loadSavedSettings() {
+  Preferences p;
+  p.begin("led", false);
+  lastAnim = p.getInt("anim", 0);
+  uint8_t  bri  = p.getUChar("bri", START_BRIGHTNESS);
+  solidR        = p.getUChar("sr", solidR);
+  solidG        = p.getUChar("sg", solidG);
+  solidB        = p.getUChar("sb", solidB);
+  uint16_t fade = p.getUShort("fade", fadeMs);
+  p.end();
+
+  if (lastAnim < 0 || lastAnim >= NUM_ANIMS) lastAnim = 0;
+  if (bri < 1) bri = 1;
+  strip.setBrightness(bri);
+  fadeMs = constrain(fade, 300, 15000);
+}
+
+// Sliders send many updates while being dragged, so wait until things settle
+// for 2 seconds before writing to flash (keeps flash wear down).
+static volatile bool     settingsDirty = false;
+static volatile uint32_t settingsChangedMs = 0;
+
+void settingsChanged() {
+  settingsChangedMs = millis();
+  settingsDirty = true;
+}
+
+void settingsLoop() {
+  if (!settingsDirty || millis() - settingsChangedMs < 2000) return;
+  settingsDirty = false;
+  Preferences p;
+  p.begin("led", false);
+  p.putUChar("bri", strip.getBrightness());
+  p.putUChar("sr", solidR);
+  p.putUChar("sg", solidG);
+  p.putUChar("sb", solidB);
+  p.putUShort("fade", fadeMs);
+  p.end();
+}
+
+void presenceArrived() { if (currentAnim < 0 && !otaActive) currentAnim = lastAnim; }
+void presenceLeft()    { if (!otaActive) currentAnim = -1; }
 
 void startAnimationTask() {
   xTaskCreate(animTask, "anim", 4096, NULL, 1, NULL);

@@ -111,7 +111,7 @@ void handleRoot() {
 
 void handleSet() {
   if (server.hasArg("anim")) {
-    currentAnim = server.arg("anim").toInt();
+    selectAnimation(server.arg("anim").toInt());
   }
   server.send(200, "text/plain", "ok");
 }
@@ -120,6 +120,7 @@ void handleBrightness() {
   if (server.hasArg("v")) {
     int v = constrain(server.arg("v").toInt(), 1, 255);
     strip.setBrightness(v);
+    settingsChanged();
   }
   server.send(200, "text/plain", "ok");
 }
@@ -129,14 +130,16 @@ void handleColor() {
   solidG = constrain(server.arg("g").toInt(), 0, 255);
   solidB = constrain(server.arg("b").toInt(), 0, 255);
   solidW = constrain(server.arg("w").toInt(), 0, 255);
+  settingsChanged();
   for (int i = 0; i < NUM_ANIMS; i++) {          // switch to the Solid Colour mode
-    if (strcmp(animations[i].name, "Solid Colour") == 0) currentAnim = i;
+    if (strcmp(animations[i].name, "Solid Colour") == 0) selectAnimation(i);
   }
   server.send(200, "text/plain", "ok");
 }
 
 void handleFade() {
   fadeMs = constrain(server.arg("ms").toInt(), 300, 15000);
+  settingsChanged();
   server.send(200, "text/plain", "ok");
 }
 

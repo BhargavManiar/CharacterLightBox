@@ -35,6 +35,7 @@ void setup() {
   delay(1000);
 
   matrixBegin();
+  loadSavedSettings();      // last animation, brightness, colour and fade time, remembered across reboots
   connectWiFi();
 
   otaBegin();
@@ -50,6 +51,7 @@ void setup() {
 void loop() {
   otaLoop();
   webLoop();
+  settingsLoop();
 
   // Simple auto-reconnect
   if (WiFi.status() != WL_CONNECTED) {
