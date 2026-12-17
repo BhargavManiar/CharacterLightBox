@@ -2,6 +2,12 @@
 
 An alphabet letter character light box with lighting animations and web ui control.
 
+<!-- markdownlint-disable MD033 -->
+<p align="center">
+  <img src="./design_files/Finished%20Character%20Light%20Box%20Images/B-Character-Light-Box-Front-On.jpeg" alt="Front on" height="300">
+    <img src="./design_files/Finished%20Character%20Light%20Box%20Images/B-Character-Light-Box-Front.jpeg" alt="Front off" height="300">
+</p>
+
 ## Libraries to Install
 
 ### Libraries
