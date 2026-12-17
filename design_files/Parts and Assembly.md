@@ -37,6 +37,14 @@
 5. Let the glue cure.
 6. Drill a hole of 13mm diameter on the back laser cut piece, towards the bottom.
 
+<!-- markdownlint-disable MD033 -->
+<p align="center">
+    <img src="./Finished%20Character%20Light%20Box%20Images/B-Character-Light-Box-Front.jpeg" alt="Front on" height="300">
+    <img src="./Finished%20Character%20Light%20Box%20Images/B-Character-Light-Box-Front-On.jpeg" alt="Front on" height="300">
+    <img src="./Finished%20Character%20Light%20Box%20Images/B-Character-Light-Box-Back.jpeg" alt="Front off" height="300">
+</p>
+
+
 #### Electronics Assembly
 
 1. Cut 3 wires of appropriate colours (single or multicore) about 80mm.
