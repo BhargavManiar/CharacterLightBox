@@ -16,3 +16,9 @@ const bool    kMatrixSerpentineLayout = true;
 const bool    kMatrixVertical = false;
 
 #define NUM_LEDS (kMatrixWidth * kMatrixHeight)
+
+// ---------- Bluetooth firmware updates ----------
+// Set to 0 to leave Bluetooth out completely (WiFi updates still work).
+// Uses OTA_HOSTNAME as the Bluetooth name and OTA_PASSWORD (both from secrets.h).
+#define BLE_OTA_ENABLED  1
+#define BLE_OTA_DEBUG    1   // log Bluetooth update activity to the Serial Monitor (set 0 when it works)

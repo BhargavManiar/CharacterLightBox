@@ -7,6 +7,7 @@
 //   animations.*    all animations and the animation list
 //   web_ui.*        web page and control endpoints
 //   ota.*           over-the-air updates
+//   ble_ota.*       Bluetooth (BLE) firmware updates, used with ble_ota.html
 
 #include <WiFi.h>
 #include "secrets.h"
@@ -15,6 +16,7 @@
 #include "anim_control.h"
 #include "web_ui.h"
 #include "ota.h"
+#include "ble_ota.h"
 
 void connectWiFi() {
   WiFi.mode(WIFI_STA);
@@ -41,10 +43,13 @@ void setup() {
   otaBegin();
   Serial.printf("Also reachable at http://%s.local\n", OTA_HOSTNAME);
 
+  bleOtaBegin();            // Bluetooth firmware updates (see ble_ota.html)
+
   webRegisterRoutes();
   otaRegisterRoutes();
   webStart();
 
+  currentAnim = lastAnim;   // resume the last animation
   startAnimationTask();
 }
 

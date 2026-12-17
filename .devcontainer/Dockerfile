@@ -7,4 +7,4 @@ RUN arduino-cli update
 RUN arduino-cli core update-index
 RUN arduino-cli core install esp32:esp32@3.3.12
 RUN arduino-cli lib update-index
-RUN arduino-cli lib install "Adafruit NeoPixel@1.16.0" 
+RUN arduino-cli lib install "Adafruit NeoPixel@1.16.0" "NimBLE-Arduino@2.6.0"
