@@ -8,6 +8,7 @@
 //   web_ui.*        web page and control endpoints
 //   ota.*           over-the-air updates
 //   ble_ota.*       Bluetooth (BLE) firmware updates, used with ble_ota.html
+//   schedule.*      daily on/off times (uses internet time)
 
 #include <WiFi.h>
 #include "secrets.h"
@@ -17,6 +18,7 @@
 #include "web_ui.h"
 #include "ota.h"
 #include "ble_ota.h"
+#include "schedule.h"
 
 void connectWiFi() {
   WiFi.mode(WIFI_STA);
@@ -44,6 +46,7 @@ void setup() {
   Serial.printf("Also reachable at http://%s.local\n", OTA_HOSTNAME);
 
   bleOtaBegin();            // Bluetooth firmware updates (see ble_ota.html)
+  scheduleBegin();          // saved on/off times + internet clock
 
   webRegisterRoutes();
   otaRegisterRoutes();
@@ -57,6 +60,7 @@ void loop() {
   otaLoop();
   webLoop();
   settingsLoop();
+  scheduleLoop();
 
   // Simple auto-reconnect
   if (WiFi.status() != WL_CONNECTED) {

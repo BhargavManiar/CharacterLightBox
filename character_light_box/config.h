@@ -22,3 +22,10 @@ const bool    kMatrixVertical = false;
 // Uses OTA_HOSTNAME as the Bluetooth name and OTA_PASSWORD (both from secrets.h).
 #define BLE_OTA_ENABLED  1
 #define BLE_OTA_DEBUG    1   // log Bluetooth update activity to the Serial Monitor (set 0 when it works)
+
+// ---------- Schedule (times the lights turn on/off) ----------
+// POSIX timezone string. This one is the UK (GMT in winter, BST in summer).
+// Other regions: https://github.com/nayarsystems/posix_tz_db
+#define SCHEDULE_TZ           "GMT0BST,M3.5.0/1,M10.5.0"
+#define SCHEDULE_NTP_SERVER1  "pool.ntp.org"
+#define SCHEDULE_NTP_SERVER2  "time.google.com"

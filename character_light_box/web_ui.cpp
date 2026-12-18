@@ -4,6 +4,7 @@
 #include "matrix.h"
 #include "anim_control.h"
 #include "animations.h"
+#include "schedule.h"
 
 WebServer server(80);
 
@@ -21,6 +22,10 @@ const char PAGE_HEAD[] PROGMEM = R"HTML(
   button.active{background:#0a84ff}
   button.off{background:#5a1f1f}
   input[type=range]{width:90%;max-width:320px}
+  input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+  .srow{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0}
+  .srow input[type=time],.srow select{background:#2a2a2a;color:#eee;border:0;border-radius:8px;padding:10px;font-size:1.05em}
+  .x{cursor:pointer;color:#d66;font-size:1.4em;padding:0 8px}
   input[type=color]{-webkit-appearance:none;appearance:none;width:90%;max-width:320px;height:48px;
                     border:0;border-radius:10px;padding:0;background:none}
   input[type=color]::-webkit-color-swatch-wrapper{padding:0}
@@ -45,6 +50,12 @@ const char PAGE_TAIL[] PROGMEM = R"HTML(
 </div>
 <p>Brightness: <span id="bv"></span>%</p>
 <input type="range" min="1" max="100" id="br" oninput="setBright(this.value)">
+<h2 style="font-size:1.1em">Schedule</h2>
+<label><input type="checkbox" id="sch_en" onchange="schEnable(this.checked)"> Use schedule</label>
+<p id="sch_status" style="color:#aaa"></p>
+<div id="sch_rows"></div>
+<button onclick="schAdd()">+ Add a time</button>
+<button onclick="schSave()">Save schedule</button>
 <p><a href="/update" style="color:#777">Firmware update</a></p>
 <script>
 function setAnim(n,el){
@@ -68,6 +79,45 @@ function hexColor(h){
   const d=document.createElement('span');d.className='sw';d.style.background='rgb('+c+')';
   d.onclick=()=>setColor(c[0],c[1],c[2],0);document.getElementById('sw').appendChild(d);
 });
+let schEvents=[],schDirty=false;
+function schRender(){
+  const c=document.getElementById('sch_rows');c.innerHTML='';
+  schEvents.forEach((e,i)=>{
+    const r=document.createElement('div');r.className='srow';
+    const t=document.createElement('input');t.type='time';t.value=e.t;
+    t.onchange=()=>{schEvents[i].t=t.value;schDirty=true;};
+    const s=document.createElement('select');
+    [['1','Turn on'],['0','Turn off']].forEach(([v,l])=>{
+      const o=document.createElement('option');o.value=v;o.textContent=l;if((e.on?'1':'0')===v)o.selected=true;s.appendChild(o);
+    });
+    s.onchange=()=>{schEvents[i].on=s.value==='1';schDirty=true;};
+    const x=document.createElement('span');x.className='x';x.textContent='\u2715';
+    x.onclick=()=>{schEvents.splice(i,1);schDirty=true;schRender();};
+    r.append(t,s,x);c.appendChild(r);
+  });
+}
+function schAdd(){schEvents.push({t:'18:00',on:true});schDirty=true;schRender();}
+function schShow(p,full){
+  document.getElementById('sch_en').checked=p.enabled;
+  let t;
+  if(!p.synced) t='Waiting for the time from the internet...';
+  else {
+    t='Time now: '+p.now;
+    if(!p.enabled) t+=' (schedule is off)';
+    else if(p.state===1) t+=' - should be on';
+    else if(p.state===0) t+=' - should be off';
+    else t+=' - add some times below';
+  }
+  document.getElementById('sch_status').textContent=t;
+  if(full||!schDirty){schEvents=p.events;schDirty=false;schRender();}
+}
+function schLoad(full){fetch('/schedule').then(r=>r.json()).then(p=>schShow(p,full)).catch(()=>{});}
+function schEnable(on){fetch('/schedule?en='+(on?1:0)).then(r=>r.json()).then(p=>schShow(p,false));}
+function schSave(){
+  const ev=schEvents.filter(e=>/^\d\d:\d\d$/.test(e.t)).map(e=>e.t.replace(':','')+':'+(e.on?1:0)).join(',');
+  fetch('/schedule?save=1&ev='+encodeURIComponent(ev)).then(r=>r.json()).then(p=>{schDirty=false;schShow(p,true);});
+}
+schLoad(true);setInterval(()=>schLoad(false),10000);
 function fadeVis(name){
   document.getElementById('fadebox').style.display=(name==='Colour Fade')?'block':'none';
 }
@@ -137,6 +187,51 @@ void handleColor() {
   server.send(200, "text/plain", "ok");
 }
 
+void handleSchedule() {
+  if (server.hasArg("en")) scheduleSetEnabled(server.arg("en").toInt() != 0);
+
+  if (server.hasArg("save")) {                    // ev=HHMM:A,HHMM:A,...  (A: 1 = on, 0 = off)
+    ScheduleEvent ev[SCHEDULE_MAX_EVENTS];
+    int n = 0;
+    String s = server.arg("ev");
+    int pos = 0;
+    while (pos < (int)s.length() && n < SCHEDULE_MAX_EVENTS) {
+      int comma = s.indexOf(',', pos);
+      if (comma < 0) comma = s.length();
+      String tok = s.substring(pos, comma);
+      if (tok.length() >= 6 && tok[4] == ':') {
+        int hhmm = tok.substring(0, 4).toInt();
+        int h = hhmm / 100, m = hhmm % 100;
+        if (h < 24 && m < 60) {
+          ev[n].minute = h * 60 + m;
+          ev[n].on = tok[5] == '1';
+          n++;
+        }
+      }
+      pos = comma + 1;
+    }
+    scheduleSetEvents(ev, n);
+  }
+
+  ScheduleEvent ev[SCHEDULE_MAX_EVENTS];
+  int n = scheduleGetEvents(ev);
+  int now = 0;
+  bool synced = scheduleNowMinute(now);
+  char buf[48];
+  String json = String("{\"synced\":") + (synced ? "true" : "false") +
+                ",\"enabled\":" + (scheduleEnabled() ? "true" : "false") +
+                ",\"state\":" + String(scheduleDesiredState());
+  snprintf(buf, sizeof(buf), ",\"now\":\"%02d:%02d\",\"events\":[", now / 60, now % 60);
+  json += buf;
+  for (int i = 0; i < n; i++) {
+    snprintf(buf, sizeof(buf), "%s{\"t\":\"%02d:%02d\",\"on\":%s}", i ? "," : "",
+             ev[i].minute / 60, ev[i].minute % 60, ev[i].on ? "true" : "false");
+    json += buf;
+  }
+  json += "]}";
+  server.send(200, "application/json", json);
+}
+
 void handleFade() {
   fadeMs = constrain(server.arg("ms").toInt(), 300, 15000);
   settingsChanged();
@@ -160,6 +255,7 @@ void webRegisterRoutes() {
   server.on("/state", handleState);
   server.on("/color", handleColor);
   server.on("/fade", handleFade);
+  server.on("/schedule", handleSchedule);
 }
 
 void webStart() { server.begin(); }
