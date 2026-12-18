@@ -14,6 +14,7 @@ An alphabet letter character light box with lighting animations and web ui contr
 
 ```plain
 Adafruit NeoPixel     1.16.0
+NimBLE-Arduino        2.6.0
 ```
 
 ### Board Support Packages
@@ -27,7 +28,7 @@ esp32:esp32     3.3.12
 ```bash
 arduino-cli core update-index
 arduino-cli core install esp32:esp32@3.3.12
-arduino-cli lib install "Adafruit NeoPixel@1.16.0"
+arduino-cli lib install "Adafruit NeoPixel@1.16.0" "NimBLE-Arduino@2.6.0"
 ```
 
 ## Setup, Compile and Upload
