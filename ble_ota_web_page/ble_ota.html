@@ -13,6 +13,18 @@
   input[type=password], input[type=text], input[type=file], select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #1c1c1c; color: #eee; }
   button { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.1em; border: 0; border-radius: 10px; background: #0a84ff; color: #fff; }
   button:disabled { background: #333; color: #888; }
+  button { transition: transform .12s ease, filter .12s ease, background-color .25s ease, box-shadow .3s ease; -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.97); filter: brightness(1.25); }
+  @keyframes ring-ok { 0% { box-shadow: 0 0 0 0 rgba(48,209,88,.9); } 100% { box-shadow: 0 0 0 16px rgba(48,209,88,0); } }
+  @keyframes ring-err { 0% { box-shadow: 0 0 0 0 rgba(255,69,58,.9); } 100% { box-shadow: 0 0 0 16px rgba(255,69,58,0); } }
+  .ok { animation: ring-ok .7s ease-out; }
+  .err { animation: ring-err .7s ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
+    button:active:not(:disabled) { transform: none; }
+    .ok { animation: none; outline: 3px solid #30d158; }
+    .err { animation: none; outline: 3px solid #ff453a; }
+  }
   progress { width: 100%; height: 18px; margin-top: 18px; }
   pre { background: #1c1c1c; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 4em; font-size: .9em; }
   small { color: #999; }
@@ -31,23 +43,23 @@
 Open this file directly, or serve it with <code>python3 -m http.server</code> and visit
 <code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page.</small>
 
-<h2>Set up Wi-Fi</h2>
-<small>Sends your Wi-Fi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
+<h2>1. Set up WiFi</h2>
+<small>Sends your WiFi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
 The board tests the connection first and only saves it if it works.
 You'll be asked for the admin password when you send.</small>
-<button id="wifiScan">Connect to Bluetooth and Scan for Networks</button>
+<button id="wifiScan">Connect and scan for networks</button>
 <label for="ssid">Network</label>
 <select id="ssid"><option value="__other__">Other network (type the name below)</option></select>
 <input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off" style="margin-top:8px">
-<label for="wpw">Wi-Fi Password</label>
+<label for="wpw">WiFi password (leave blank for an open network)</label>
 <input type="password" id="wpw" autocomplete="off">
-<button id="wifiSend">Send Wi-Fi Credentials to CharacterLightBox</button>
+<button id="wifiSend">Send WiFi to the board</button>
 
-<h2>Update Firmware</h2>
-<label for="file">Firmware file (character_light_box.ino.bin)</label>
+<h2>2. Update firmware</h2>
+<label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
 <input type="file" id="file" accept=".bin">
 
-<button id="go">Connect and Update</button>
+<button id="go">Connect and update</button>
 <progress id="bar" max="100" value="0"></progress>
 <pre id="log"></pre>
 
@@ -77,13 +89,19 @@ const STATUS = {
   0xE4: 'Size mismatch: the transfer was incomplete',
   0xE5: 'Device is busy with another update',
   0xE6: 'Device rejected the request',
-  0xE8: 'The board could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the board',
+  0xE8: 'The board could not join that WiFi network. Check the WiFi password, and that the network is 2.4 GHz and in range of the board',
   0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
 };
 
 const $ = id => document.getElementById(id);
 const logEl = $('log');
 const log = m => { logEl.textContent += m + '\n'; logEl.scrollTop = logEl.scrollHeight; };
+
+function flash(el, cls) {                          // brief green/red ring around a button
+  if (!el || !el.classList) return;
+  el.classList.remove('ok', 'err'); void el.offsetWidth;
+  el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 800);
+}
 
 // ---- admin password pop-up ----
 // Remembered only in memory while this page stays open, and forgotten if the board says it was wrong.
@@ -145,7 +163,7 @@ async function update() {
   if (!file) throw new Error('Choose a firmware .bin file first');
   if (!navigator.bluetooth) throw new Error('This browser has no Web Bluetooth. Use Chrome or Edge (Bluefy on iOS).');
   const password = await askPassword();
-  if (!password) { log('Cancelled: the admin password is needed.'); return; }
+  if (!password) { log('Cancelled: the admin password is needed.'); return false; }
 
   const fw = new Uint8Array(await file.arrayBuffer());
   const crc = crc32(fw);
@@ -278,7 +296,7 @@ async function update() {
 }
 
 
-// ---------------- Wi-Fi setup over Bluetooth ----------------
+// ---------------- WiFi setup over Bluetooth ----------------
 const WIFI_SALT = new TextEncoder().encode('ledmatrix-wifi');
 const WIFI_ITER = 5000;
 let wifiSession = null;
@@ -304,7 +322,7 @@ function ssidChanged() {
 
 async function wifiScan() {
   const s = await wifiConnect();
-  log('Scanning for Wi-Fi networks near the board (a few seconds)...');
+  log('Scanning for WiFi networks near the board (a few seconds)...');
   const nets = [];
   const done = new Promise((resolve, reject) => {
     const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the scan to finish')); }, 25000);
@@ -334,7 +352,7 @@ async function wifiScan() {
   sel.appendChild(other);
   if (nets.length) sel.value = nets[0].ssid;
   ssidChanged();
-  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send Wi-Fi".`
+  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send WiFi".`
                   : 'No networks found. Type the name of yours below.');
 }
 
@@ -344,10 +362,10 @@ async function wifiSend() {
   const enc = new TextEncoder();
   const ssidB = enc.encode(ssid), pwB = enc.encode(wpw);
   if (ssidB.length < 1 || ssidB.length > 32) throw new Error('Choose or type a network name (1 to 32 characters)');
-  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A Wi-Fi password must be 8 to 63 characters (or blank for an open network)');
+  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A WiFi password must be 8 to 63 characters (or blank for an open network)');
 
   const adminPw = await askPassword();
-  if (!adminPw) { log('Cancelled: the admin password is needed.'); return; }
+  if (!adminPw) { log('Cancelled: the admin password is needed.'); return false; }
 
   const s = await wifiConnect();
   const nv = await s.nonceChar.readValue();
@@ -385,8 +403,10 @@ async function wifiSend() {
 function guarded(button, fn) {
   button.onclick = async () => {
     button.disabled = true;
-    try { await fn(); } catch (e) { log(`ERROR: ${e.message || e}`); }
+    let outcome = 'ok';
+    try { if ((await fn()) === false) outcome = null; } catch (e) { log(`ERROR: ${e.message || e}`); outcome = 'err'; }
     finally { button.disabled = false; }
+    if (outcome) flash(button, outcome);
   };
 }
 guarded($('wifiScan'), wifiScan);
@@ -398,13 +418,16 @@ $('go').onclick = async () => {
   $('go').disabled = true;
   $('bar').value = 0;
   logEl.textContent = '';
+  let outcome = 'ok';
   try {
-    await update();
+    if ((await update()) === false) outcome = null;       // false = cancelled at the password pop-up
   } catch (e) {
     log(`ERROR while ${stage}: ` + (e.message || e));
+    outcome = 'err';
   } finally {
     $('go').disabled = false;
   }
+  if (outcome) flash($('go'), outcome);
 };
 </script>
 </body>

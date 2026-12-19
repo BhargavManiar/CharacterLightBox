@@ -33,6 +33,21 @@ const char PAGE_HEAD[] PROGMEM = R"HTML(
   input[type=color]::-moz-color-swatch{border:0;border-radius:10px}
   .sw{display:inline-block;width:40px;height:40px;border-radius:50%;margin:5px;line-height:40px;
       font-weight:bold;cursor:pointer;border:2px solid #333}
+  button,.sw,.x{transition:transform .12s ease,filter .12s ease,background-color .25s ease,box-shadow .3s ease;-webkit-tap-highlight-color:transparent;user-select:none}
+  button:active,.sw:active{transform:scale(.95);filter:brightness(1.3)}
+  .x:active{transform:scale(.8)}
+  .busy{opacity:.7}
+  .chk{display:inline-block;padding:6px 12px;border-radius:8px}
+  @keyframes ring-ok{0%{box-shadow:0 0 0 0 rgba(48,209,88,.9)}100%{box-shadow:0 0 0 16px rgba(48,209,88,0)}}
+  @keyframes ring-err{0%{box-shadow:0 0 0 0 rgba(255,69,58,.9)}100%{box-shadow:0 0 0 16px rgba(255,69,58,0)}}
+  .ok{animation:ring-ok .7s ease-out}
+  .err{animation:ring-err .7s ease-out}
+  @media (prefers-reduced-motion:reduce){
+    button,.sw,.x{transition:none}
+    button:active,.sw:active,.x:active{transform:none}
+    .ok{animation:none;outline:3px solid #30d158}
+    .err{animation:none;outline:3px solid #ff453a}
+  }
 </style></head><body>
 <h1>LED Matrix Control</h1>
 <div id="btns">
@@ -51,15 +66,26 @@ const char PAGE_TAIL[] PROGMEM = R"HTML(
 <p>Brightness: <span id="bv"></span>%</p>
 <input type="range" min="1" max="100" id="br" oninput="setBright(this.value)">
 <h2 style="font-size:1.1em">Schedule</h2>
-<label><input type="checkbox" id="sch_en" onchange="schEnable(this.checked)"> Use schedule</label>
+<label class="chk"><input type="checkbox" id="sch_en" onchange="schEnable(this.checked,this.parentElement)"> Use schedule</label>
 <p id="sch_status" style="color:#aaa"></p>
 <div id="sch_rows"></div>
-<button onclick="schAdd()">+ Add a time</button>
-<button onclick="schSave()">Save schedule</button>
+<button onclick="schAdd(this)">+ Add a time</button>
+<button onclick="schSave(this)">Save schedule</button>
 <p><a href="/settings" style="color:#777">Settings</a> &middot; <a href="/update" style="color:#777">Firmware update</a></p>
 <script>
+function flash(el,cls){                       // brief green/red ring around an element
+  if(!el||!el.classList)return;
+  el.classList.remove('ok','err');void el.offsetWidth;
+  el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),800);
+}
+function ack(el,url){                         // request a URL: dim while waiting, green ring = board accepted it, red = failed
+  if(el&&el.classList)el.classList.add('busy');
+  return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);flash(el,'ok');return r;})
+    .catch(()=>{flash(el,'err');loadState();return null;})
+    .finally(()=>{if(el&&el.classList)el.classList.remove('busy');});
+}
 function setAnim(n,el){
-  fetch('/set?anim='+n);
+  ack(el,'/set?anim='+n);
   document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
   if(n>=0) el.classList.add('active');
   fadeVis(n>=0?el.textContent:'');
@@ -68,7 +94,7 @@ function markSolid(){
   document.querySelectorAll('#btns button').forEach(b=>b.classList.toggle('active',b.textContent==='Solid Colour'));
   fadeVis('');
 }
-function setColor(r,g,b,w){fetch('/color?r='+r+'&g='+g+'&b='+b+'&w='+w);markSolid();}
+function setColor(r,g,b,w,el){ack(el,'/color?r='+r+'&g='+g+'&b='+b+'&w='+w);markSolid();}
 let ct;
 function hexColor(h){
   clearTimeout(ct);
@@ -77,7 +103,7 @@ function hexColor(h){
 [[255,0,0],[255,120,0],[255,220,0],[0,255,0],[0,255,255],[0,0,255],[160,0,255],[255,0,120],[255,255,255]]
 .forEach(c=>{
   const d=document.createElement('span');d.className='sw';d.style.background='rgb('+c+')';
-  d.onclick=()=>setColor(c[0],c[1],c[2],0);document.getElementById('sw').appendChild(d);
+  d.onclick=()=>setColor(c[0],c[1],c[2],0,d);document.getElementById('sw').appendChild(d);
 });
 let schEvents=[],schDirty=false;
 function schRender(){
@@ -96,7 +122,7 @@ function schRender(){
     r.append(t,s,x);c.appendChild(r);
   });
 }
-function schAdd(){schEvents.push({t:'18:00',on:true});schDirty=true;schRender();}
+function schAdd(el){schEvents.push({t:'18:00',on:true});schDirty=true;schRender();flash(el,'ok');}
 function schShow(p,full){
   document.getElementById('sch_en').checked=p.enabled;
   let t;
@@ -112,10 +138,10 @@ function schShow(p,full){
   if(full||!schDirty){schEvents=p.events;schDirty=false;schRender();}
 }
 function schLoad(full){fetch('/schedule').then(r=>r.json()).then(p=>schShow(p,full)).catch(()=>{});}
-function schEnable(on){fetch('/schedule?en='+(on?1:0)).then(r=>r.json()).then(p=>schShow(p,false));}
-function schSave(){
+function schEnable(on,el){ack(el,'/schedule?en='+(on?1:0)).then(r=>r?r.json():null).then(p=>{if(p)schShow(p,false);});}
+function schSave(el){
   const ev=schEvents.filter(e=>/^\d\d:\d\d$/.test(e.t)).map(e=>e.t.replace(':','')+':'+(e.on?1:0)).join(',');
-  fetch('/schedule?save=1&ev='+encodeURIComponent(ev)).then(r=>r.json()).then(p=>{schDirty=false;schShow(p,true);});
+  ack(el,'/schedule?save=1&ev='+encodeURIComponent(ev)).then(r=>r?r.json():null).then(p=>{if(p){schDirty=false;schShow(p,true);}});
 }
 schLoad(true);setInterval(()=>schLoad(false),10000);
 function fadeVis(name){
@@ -133,7 +159,7 @@ function setBright(v){
   clearTimeout(t);
   t=setTimeout(()=>fetch('/brightness?v='+Math.max(1,Math.round(v*255/100))),100);
 }
-fetch('/state').then(r=>r.json()).then(s=>{
+function loadState(){fetch('/state').then(r=>r.json()).then(s=>{
   const pct=Math.max(1,Math.round(s.brightness*100/255));
   document.getElementById('br').value=pct;
   if(s.color)document.getElementById('col').value=s.color;
@@ -143,8 +169,10 @@ fetch('/state').then(r=>r.json()).then(s=>{
     document.getElementById('fv').textContent=(s.fade/1000).toFixed(1);
   }
   const b=document.querySelectorAll('#btns button');
+  b.forEach(x=>x.classList.remove('active'));
   if(s.anim>=0 && b[s.anim]){ b[s.anim].classList.add('active'); fadeVis(b[s.anim].textContent); }
-});
+}).catch(()=>{});}
+loadState();
 </script></body></html>
 )HTML";
 
