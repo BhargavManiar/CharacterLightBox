@@ -27,7 +27,7 @@ Open this file directly, or serve it with <code>python3 -m http.server</code> an
 <label for="pw">Admin password (the one from the Settings page, or OTA_PASSWORD in secrets.h if you never changed it)</label>
 <input type="password" id="pw" autocomplete="off">
 
-<h2>1. Set up WiFi</h2>
+<h2>Set up Wi-Fi</h2>
 <small>Sends your WiFi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
 The board tests the connection first and only saves it if it works.</small>
 <button id="wifiScan">Connect and scan for networks</button>
@@ -38,7 +38,7 @@ The board tests the connection first and only saves it if it works.</small>
 <input type="password" id="wpw" autocomplete="off">
 <button id="wifiSend">Send WiFi to the board</button>
 
-<h2>2. Update firmware</h2>
+<h2>Update Firmware</h2>
 <label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
 <input type="file" id="file" accept=".bin">
 
