@@ -7,6 +7,7 @@
 #include "matrix.h"
 #include "anim_control.h"
 #include "web_ui.h"
+#include "credentials.h"
 
 // ---------- Firmware update (OTA) ----------
 void enterUpdateMode() {
@@ -62,8 +63,20 @@ function up(){
 
 bool uploadAuthed = false;
 
+static bool adminLogin() {
+  char pw[ADMIN_PASSWORD_MAX + 1];
+  adminPasswordCopy(pw, sizeof(pw));
+  return server.authenticate("admin", pw);
+}
+
+void otaApplyPassword() {
+  char pw[ADMIN_PASSWORD_MAX + 1];
+  adminPasswordCopy(pw, sizeof(pw));
+  ArduinoOTA.setPassword(pw);
+}
+
 void handleUpdatePage() {
-  if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();
+  if (!adminLogin()) return server.requestAuthentication();
   server.send_P(200, "text/html", UPDATE_PAGE);
 }
 
@@ -88,7 +101,7 @@ void handleUpdateDone() {
 void handleUpdateUpload() {
   HTTPUpload& up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    uploadAuthed = server.authenticate("admin", OTA_PASSWORD);
+    uploadAuthed = adminLogin();
     if (!uploadAuthed) return;
     Serial.printf("Web update: %s\n", up.filename.c_str());
     enterUpdateMode();
@@ -108,7 +121,7 @@ void handleUpdateUpload() {
 
 void otaBegin() {
   ArduinoOTA.setHostname(OTA_HOSTNAME);   // also starts mDNS: http://ledmatrix.local
-  ArduinoOTA.setPassword(OTA_PASSWORD);
+  otaApplyPassword();
   ArduinoOTA.onStart(enterUpdateMode);
   ArduinoOTA.onProgress([](unsigned int done, unsigned int total) { showProgress(done, total); });
   ArduinoOTA.onError([](ota_error_t err) {

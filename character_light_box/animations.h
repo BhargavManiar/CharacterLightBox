@@ -8,5 +8,7 @@ struct Animation {
   void (*fn)();          // called repeatedly while selected; should return after one frame or cycle
 };
 
+void animSetupIndicator();        // slow blue pulse shown while the WiFi setup network is open
+
 extern Animation animations[];
 extern const int NUM_ANIMS;

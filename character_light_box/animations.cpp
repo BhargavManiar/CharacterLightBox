@@ -7,7 +7,7 @@
 // Each function runs one cycle (or one frame) and returns.
 // It is called over and over until another animation is selected.
 
-// ----- XY Matrix (ported from FastLED Example - XYMatrix.ino ) -----
+// ----- XY Matrix (ported from your FastLED sketch) -----
 void DrawOneFrame(uint8_t startHue8, int8_t yHueDelta8, int8_t xHueDelta8) {
   uint8_t lineStartHue = startHue8;
   for (uint8_t y = 0; y < kMatrixHeight; y++) {
@@ -29,7 +29,7 @@ void animXYMatrix() {
   wait(10);
 }
 
-// ----- RGBW Strand Test (Modified Adafruit NeoPixel Example - RGBWstrandtest.ino) -----
+// ----- RGBW Strand Test (from Adafruit's RGBWstrandtest) -----
 // Fill strip pixels one after another with a color.
 void colorWipe(uint32_t color, int interval) {
   for (int i = 0; i < strip.numPixels() && !shouldStop(); i++) {
@@ -288,6 +288,14 @@ void animPolice() {
       wait(60);
     }
   }
+}
+
+// ----- Shown while the WiFi setup network is open (not in the list of buttons) -----
+void animSetupIndicator() {
+  float b = (sinf(millis() / 1000.0f * PI) + 1.0f) / 2.0f;      // one pulse every 2 seconds
+  strip.fill(strip.Color(0, 0, 30 + (int)(b * 200)));
+  strip.show();
+  vTaskDelay(pdMS_TO_TICKS(30));
 }
 
 // Register animations here: { "Name shown on button", functionName }

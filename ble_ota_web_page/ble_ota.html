@@ -23,7 +23,7 @@
 Open this file directly, or serve it with <code>python3 -m http.server</code> and visit
 <code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page.</small>
 
-<label for="pw">OTA password (OTA_PASSWORD in secrets.h)</label>
+<label for="pw">Admin password (the one from the Settings page, or OTA_PASSWORD in secrets.h if you never changed it)</label>
 <input type="password" id="pw" autocomplete="off">
 
 <label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
@@ -42,7 +42,7 @@ const CHUNK   = 240;           // maximum; the device reports the size it can ac
 
 const STATUS = {
   0x00: 'ready', 0x01: 'done',
-  0xE0: 'Wrong password (or the password in secrets.h differs)',
+  0xE0: 'Wrong password. Use the current admin password (Settings page), or the one in secrets.h if you never changed it',
   0xE1: 'Device could not start the update (firmware too big for the update slot?)',
   0xE2: 'Flash write failed on the device',
   0xE3: 'Checksum mismatch: data was corrupted in transit, try again',

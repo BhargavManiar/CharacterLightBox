@@ -29,3 +29,10 @@ const bool    kMatrixVertical = false;
 #define SCHEDULE_TZ           "GMT0BST,M3.5.0/1,M10.5.0"
 #define SCHEDULE_NTP_SERVER1  "pool.ntp.org"
 #define SCHEDULE_NTP_SERVER2  "time.google.com"
+
+// ---------- WiFi setup and passwords ----------
+// Forget the saved WiFi network and admin password (back to the defaults in secrets.h).
+// Set to 1, upload once, then set back to 0. Handy if you forget the password.
+#define RESET_CREDENTIALS_ON_BOOT  0
+#define WIFI_CONNECT_TIMEOUT_MS    20000    // how long to try at boot before opening the setup network
+#define WIFI_OFFLINE_SETUP_MS      120000   // WiFi lost for this long while running: open the setup network

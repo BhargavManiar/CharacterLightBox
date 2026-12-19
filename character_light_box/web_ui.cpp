@@ -56,7 +56,7 @@ const char PAGE_TAIL[] PROGMEM = R"HTML(
 <div id="sch_rows"></div>
 <button onclick="schAdd()">+ Add a time</button>
 <button onclick="schSave()">Save schedule</button>
-<p><a href="/update" style="color:#777">Firmware update</a></p>
+<p><a href="/settings" style="color:#777">Settings</a> &middot; <a href="/update" style="color:#777">Firmware update</a></p>
 <script>
 function setAnim(n,el){
   fetch('/set?anim='+n);

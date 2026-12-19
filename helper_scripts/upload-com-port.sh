@@ -1,0 +1,2 @@
+# Change <com port> to the com port you are using
+arduino-cli upload -p /dev/cu.usbmodem1453301 --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs wipe=all --input-file character_light_box/build/character_light_box.ino.bin

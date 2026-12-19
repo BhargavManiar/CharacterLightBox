@@ -10,6 +10,7 @@
 #include "matrix.h"
 #include "anim_control.h"
 #include "ota.h"
+#include "credentials.h"
 
 // ---------------------------------------------------------------------------
 // Protocol (must match ble_ota.html). All numbers are little-endian.
@@ -17,7 +18,7 @@
 //   nonce char (READ)   : every read returns 16 fresh random bytes
 //   ctrl  char (WRITE, NOTIFY)
 //        START  = 0x01, size(4), crc32(4), hmac(32)
-//                 hmac = HMAC-SHA256(key = OTA_PASSWORD, msg = nonce(16) + size(4) + crc32(4))
+//                 hmac = HMAC-SHA256(key = admin password, msg = nonce(16) + size(4) + crc32(4))
 //        END    = 0x02
 //        ABORT  = 0x03
 //        notifications: one status byte (see ST_* below)
@@ -134,7 +135,9 @@ static bool authOk(const uint8_t* size4, const uint8_t* crc4, const uint8_t* mac
   memcpy(msg + 20, crc4, 4);
   uint8_t expect[32];
   const mbedtls_md_info_t* info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
-  if (mbedtls_md_hmac(info, (const uint8_t*)OTA_PASSWORD, strlen(OTA_PASSWORD),
+  char pw[ADMIN_PASSWORD_MAX + 1];
+  adminPasswordCopy(pw, sizeof(pw));                   // the current admin password (may have been changed on the web page)
+  if (mbedtls_md_hmac(info, (const uint8_t*)pw, strlen(pw),
                       msg, sizeof(msg), expect) != 0) return false;
   uint8_t diff = 0;                                    // constant-time compare
   for (int i = 0; i < 32; i++) diff |= expect[i] ^ mac[i];
