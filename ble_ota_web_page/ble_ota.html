@@ -16,6 +16,13 @@
   progress { width: 100%; height: 18px; margin-top: 18px; }
   pre { background: #1c1c1c; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 4em; font-size: .9em; }
   small { color: #999; }
+  dialog { background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 14px; padding: 20px; width: calc(100% - 40px); max-width: 360px; }
+  dialog::backdrop { background: rgba(0, 0, 0, .65); }
+  dialog h3 { margin: 0 0 8px; font-size: 1.15em; }
+  dialog p { margin: 0 0 12px; color: #aaa; font-size: .92em; }
+  .row { display: flex; gap: 10px; }
+  .row button { margin-top: 14px; }
+  button.secondary { background: #333; }
 </style>
 </head>
 <body>
@@ -24,27 +31,35 @@
 Open this file directly, or serve it with <code>python3 -m http.server</code> and visit
 <code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page.</small>
 
-<label for="pw">Admin password (the one from the Settings page, or OTA_PASSWORD in secrets.h if you never changed it)</label>
-<input type="password" id="pw" autocomplete="off">
-
 <h2>Set up Wi-Fi</h2>
-<small>Sends your WiFi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
-The board tests the connection first and only saves it if it works.</small>
-<button id="wifiScan">Connect and scan for networks</button>
+<small>Sends your Wi-Fi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
+The board tests the connection first and only saves it if it works.
+You'll be asked for the admin password when you send.</small>
+<button id="wifiScan">Connect to Bluetooth and Scan for Networks</button>
 <label for="ssid">Network</label>
 <select id="ssid"><option value="__other__">Other network (type the name below)</option></select>
 <input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off" style="margin-top:8px">
-<label for="wpw">WiFi password (leave blank for an open network)</label>
+<label for="wpw">Wi-Fi Password</label>
 <input type="password" id="wpw" autocomplete="off">
-<button id="wifiSend">Send WiFi to the board</button>
+<button id="wifiSend">Send Wi-Fi Credentials to CharacterLightBox</button>
 
 <h2>Update Firmware</h2>
-<label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
+<label for="file">Firmware file (character_light_box.ino.bin)</label>
 <input type="file" id="file" accept=".bin">
 
-<button id="go">Connect and update</button>
+<button id="go">Connect and Update</button>
 <progress id="bar" max="100" value="0"></progress>
 <pre id="log"></pre>
+
+<dialog id="pwDialog">
+  <h3>Admin password</h3>
+  <p>The password from the Settings page, or the default from secrets.h if you never changed it.</p>
+  <input type="password" id="pwInput" autocomplete="off" placeholder="Admin password">
+  <div class="row">
+    <button type="button" id="pwCancel" class="secondary">Cancel</button>
+    <button type="button" id="pwOk">OK</button>
+  </div>
+</dialog>
 
 <script>
 const SERVICE = 'd7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c01';
@@ -62,13 +77,36 @@ const STATUS = {
   0xE4: 'Size mismatch: the transfer was incomplete',
   0xE5: 'Device is busy with another update',
   0xE6: 'Device rejected the request',
-  0xE8: 'The board could not join that WiFi network. Check the WiFi password, and that the network is 2.4 GHz and in range of the board',
+  0xE8: 'The board could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the board',
   0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
 };
 
 const $ = id => document.getElementById(id);
 const logEl = $('log');
 const log = m => { logEl.textContent += m + '\n'; logEl.scrollTop = logEl.scrollHeight; };
+
+// ---- admin password pop-up ----
+// Remembered only in memory while this page stays open, and forgotten if the board says it was wrong.
+let cachedPassword = '';
+function askPassword() {
+  if (cachedPassword) return Promise.resolve(cachedPassword);
+  return new Promise(resolve => {
+    const dlg = $('pwDialog'), input = $('pwInput');
+    input.value = '';
+    let finished = false;
+    const finish = value => { if (finished) return; finished = true; try { dlg.close(); } catch (e) {} resolve(value); };
+    $('pwOk').onclick = () => {
+      if (!input.value) { input.focus(); return; }
+      cachedPassword = input.value;
+      finish(input.value);
+    };
+    $('pwCancel').onclick = () => finish(null);
+    dlg.oncancel = () => finish(null);                     // Esc key
+    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pwOk').onclick(); } };
+    dlg.showModal();
+    input.focus();
+  });
+}
 
 // ---- CRC32 (same as zlib) ----
 const CRC_TABLE = (() => {
@@ -103,11 +141,11 @@ function concat(...parts) {
 let stage = 'starting';
 
 async function update() {
-  const password = $('pw').value;
   const file = $('file').files[0];
-  if (!password) throw new Error('Enter the OTA password first');
   if (!file) throw new Error('Choose a firmware .bin file first');
   if (!navigator.bluetooth) throw new Error('This browser has no Web Bluetooth. Use Chrome or Edge (Bluefy on iOS).');
+  const password = await askPassword();
+  if (!password) { log('Cancelled: the admin password is needed.'); return; }
 
   const fw = new Uint8Array(await file.arrayBuffer());
   const crc = crc32(fw);
@@ -172,6 +210,7 @@ async function update() {
   await ctrl.writeValueWithResponse(concat(new Uint8Array([0x01]), size4, crc4, mac));
   const readyMsg = await ready;
   const st = readyMsg.getUint8(0);
+  if (st === 0xE0) cachedPassword = '';                    // wrong password: ask again next time
   if (st !== 0x00) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
   const reported = readyMsg.byteLength >= 3 ? readyMsg.getUint16(1, true) : 20;
   const chunk = Math.max(20, Math.min(CHUNK, reported));
@@ -239,7 +278,7 @@ async function update() {
 }
 
 
-// ---------------- WiFi setup over Bluetooth ----------------
+// ---------------- Wi-Fi setup over Bluetooth ----------------
 const WIFI_SALT = new TextEncoder().encode('ledmatrix-wifi');
 const WIFI_ITER = 5000;
 let wifiSession = null;
@@ -265,7 +304,7 @@ function ssidChanged() {
 
 async function wifiScan() {
   const s = await wifiConnect();
-  log('Scanning for WiFi networks near the board (a few seconds)...');
+  log('Scanning for Wi-Fi networks near the board (a few seconds)...');
   const nets = [];
   const done = new Promise((resolve, reject) => {
     const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the scan to finish')); }, 25000);
@@ -295,19 +334,20 @@ async function wifiScan() {
   sel.appendChild(other);
   if (nets.length) sel.value = nets[0].ssid;
   ssidChanged();
-  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send WiFi".`
+  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send Wi-Fi".`
                   : 'No networks found. Type the name of yours below.');
 }
 
 async function wifiSend() {
-  const adminPw = $('pw').value;
   const ssid = $('ssid').value === '__other__' ? $('ssid2').value : $('ssid').value;
   const wpw = $('wpw').value;
   const enc = new TextEncoder();
   const ssidB = enc.encode(ssid), pwB = enc.encode(wpw);
-  if (!adminPw) throw new Error('Enter the admin password first');
   if (ssidB.length < 1 || ssidB.length > 32) throw new Error('Choose or type a network name (1 to 32 characters)');
-  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A WiFi password must be 8 to 63 characters (or blank for an open network)');
+  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A Wi-Fi password must be 8 to 63 characters (or blank for an open network)');
+
+  const adminPw = await askPassword();
+  if (!adminPw) { log('Cancelled: the admin password is needed.'); return; }
 
   const s = await wifiConnect();
   const nv = await s.nonceChar.readValue();
@@ -333,6 +373,7 @@ async function wifiSend() {
   await s.ctrl.writeValueWithResponse(concat(new Uint8Array([0x04]), sealed));
   const v = await result;
   const st = v.getUint8(0);
+  if (st === 0xE0) cachedPassword = '';                    // wrong password: ask again next time
   if (st !== 0x08) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
   const ip = [1, 2, 3, 4].map(i => v.getUint8(i)).join('.');
   log(`Success! The board joined "${ssid}" and got the address ${ip}. It saved the login and is restarting.`);
