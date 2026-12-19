@@ -1,5 +1,7 @@
 #include <NimBLEDevice.h>
 #include <Update.h>
+#include <WiFi.h>
+#include <mbedtls/gcm.h>
 #include <esp_system.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
@@ -26,6 +28,10 @@
 //        write-without-response (fast). Packets can get lost, so every packet carries its offset:
 //        the device only accepts the packet that continues exactly where it stopped, ignores
 //        duplicates, and answers a gap with RESEND so the client goes back and sends it again.
+//        WIFI   = 0x04, AES-256-GCM(ciphertext + 16-byte tag) of [ssidLen][ssid][pwLen][pw]
+//                 key = PBKDF2-HMAC-SHA256(admin password, "ledmatrix-wifi" + nonce, 5000 iterations), IV = nonce[0..11]
+//                 the board tests the WiFi login, saves it only if it works, then restarts
+//        SCAN   = 0x05 : the board replies with SCAN_ITEM notifications, then SCAN_DONE
 //   READY notification  = 0x00, chunk(2), window(2)   chunk = bytes per write, window = max unacknowledged bytes
 //   ACK    notification = 0x02, bytesReceived(4)       sent every few KB (and repeated while idle)
 //   RESEND notification = 0x03, expectedOffset(4)      a packet was missed: continue from this offset
@@ -35,13 +41,13 @@
 #define CTRL_UUID    "d7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c03"
 #define DATA_UUID    "d7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c04"
 
-enum : uint8_t { CMD_START = 0x01, CMD_END = 0x02, CMD_ABORT = 0x03 };
+enum : uint8_t { CMD_START = 0x01, CMD_END = 0x02, CMD_ABORT = 0x03, CMD_WIFI = 0x04, CMD_SCAN = 0x05 };
 enum : uint8_t {
   ST_READY = 0x00, ST_DONE = 0x01,
   ST_BAD_AUTH = 0xE0, ST_BEGIN_FAIL = 0xE1, ST_WRITE_FAIL = 0xE2,
   ST_CRC_FAIL = 0xE3, ST_SIZE_FAIL = 0xE4, ST_BUSY = 0xE5, ST_BAD_REQUEST = 0xE6, ST_OVERRUN = 0xE7
 };
-enum : uint8_t { ST_ACK = 0x02, ST_RESEND = 0x03 };
+enum : uint8_t { ST_ACK = 0x02, ST_RESEND = 0x03, ST_SCAN_ITEM = 0x06, ST_SCAN_DONE = 0x07, ST_WIFI_OK = 0x08, ST_WIFI_FAIL = 0xE8 };
 #define QUEUE_DEPTH 40
 
 #if BLE_OTA_ENABLED
@@ -286,6 +292,143 @@ static void handleEnd() {
   finishUpdate();
 }
 
+// ---------- WiFi setup over Bluetooth ----------
+#define WIFI_PBKDF2_ITER 5000
+
+static bool pbkdf2Sha256(const char* pw, size_t pwLen, const uint8_t* salt, size_t saltLen, uint32_t iterations, uint8_t out[32]) {
+  const mbedtls_md_info_t* info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  mbedtls_md_context_t ctx;
+  mbedtls_md_init(&ctx);
+  if (mbedtls_md_setup(&ctx, info, 1) != 0) { mbedtls_md_free(&ctx); return false; }
+  uint8_t block[64], u[32], t[32];
+  if (saltLen > 60) { mbedtls_md_free(&ctx); return false; }
+  memcpy(block, salt, saltLen);
+  block[saltLen] = 0; block[saltLen + 1] = 0; block[saltLen + 2] = 0; block[saltLen + 3] = 1;   // block counter = 1
+  bool ok = mbedtls_md_hmac_starts(&ctx, (const uint8_t*)pw, pwLen) == 0 &&
+            mbedtls_md_hmac_update(&ctx, block, saltLen + 4) == 0 &&
+            mbedtls_md_hmac_finish(&ctx, u) == 0;
+  if (ok) {
+    memcpy(t, u, 32);
+    for (uint32_t i = 1; i < iterations && ok; i++) {
+      ok = mbedtls_md_hmac_reset(&ctx) == 0 &&
+           mbedtls_md_hmac_update(&ctx, u, 32) == 0 &&
+           mbedtls_md_hmac_finish(&ctx, u) == 0;
+      for (int k = 0; k < 32; k++) t[k] ^= u[k];
+    }
+    memcpy(out, t, 32);
+  }
+  mbedtls_md_free(&ctx);
+  return ok;
+}
+
+static void handleWifi(const Item* it) {
+  if (receiving || otaActive) { notifyStatus(ST_BUSY); return; }
+  // layout: command(1) + ciphertext(n) + tag(16), plaintext = ssidLen, ssid, pwLen, pw
+  if (it->len < 1 + 2 + 16 || it->len > 1 + 97 + 16) { notifyStatus(ST_BAD_REQUEST); return; }
+  size_t n = it->len - 1 - 16;
+  if (!nonceValid) { notifyStatus(ST_BAD_AUTH); return; }
+  nonceValid = false;                                              // each challenge works once
+
+  char adminPw[ADMIN_PASSWORD_MAX + 1];
+  adminPasswordCopy(adminPw, sizeof(adminPw));
+  uint8_t salt[14 + 16];
+  memcpy(salt, "ledmatrix-wifi", 14);
+  memcpy(salt + 14, nonce, 16);
+  uint8_t key[32];
+  if (!pbkdf2Sha256(adminPw, strlen(adminPw), salt, sizeof(salt), WIFI_PBKDF2_ITER, key)) { notifyStatus(ST_BAD_REQUEST); return; }
+
+  uint8_t plain[100];
+  mbedtls_gcm_context gcm;
+  mbedtls_gcm_init(&gcm);
+  int rc = mbedtls_gcm_setkey(&gcm, MBEDTLS_CIPHER_ID_AES, key, 256);
+  if (rc == 0) rc = mbedtls_gcm_auth_decrypt(&gcm, n, nonce, 12, nullptr, 0, it->data + 1 + n, 16, it->data + 1, plain);
+  mbedtls_gcm_free(&gcm);
+  memset(key, 0, sizeof(key));
+  if (rc != 0) {                                                   // wrong admin password, or the data was tampered with
+    DBG("BLE OTA: WiFi request rejected (bad key)\n");
+    notifyStatus(ST_BAD_AUTH);
+    return;
+  }
+
+  size_t ssidLen = plain[0];
+  if (1 + ssidLen + 1 > n) { notifyStatus(ST_BAD_REQUEST); return; }
+  size_t pwLen = plain[1 + ssidLen];
+  if (2 + ssidLen + pwLen != n || ssidLen < 1 || ssidLen > 32 || (pwLen != 0 && (pwLen < 8 || pwLen > 63))) {
+    notifyStatus(ST_BAD_REQUEST);
+    return;
+  }
+  char ssid[33], wifiPw[64];
+  memcpy(ssid, plain + 1, ssidLen);          ssid[ssidLen] = 0;
+  memcpy(wifiPw, plain + 2 + ssidLen, pwLen); wifiPw[pwLen] = 0;
+  memset(plain, 0, sizeof(plain));
+
+  // Try the network before saving it, so a typo can't lock you out
+  DBG("BLE OTA: testing WiFi \"%s\"\n", ssid);
+  String oldSsid = wifiSsid(), oldPw = wifiPassword();
+  WiFi.begin(ssid, wifiPw);
+  uint32_t t0 = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) vTaskDelay(pdMS_TO_TICKS(250));
+
+  if (WiFi.status() == WL_CONNECTED) {
+    wifiSave(String(ssid), String(wifiPw));
+    IPAddress ip = WiFi.localIP();
+    uint8_t ok[5] = { ST_WIFI_OK, ip[0], ip[1], ip[2], ip[3] };
+    ctrlChar->notify(ok, sizeof(ok));
+    DBG("BLE OTA: WiFi works, saved. Restarting\n");
+    vTaskDelay(pdMS_TO_TICKS(1000));                               // let the notification go out
+    ESP.restart();
+  } else {
+    DBG("BLE OTA: could not join that network\n");
+    WiFi.disconnect();
+    if (oldSsid.length()) WiFi.begin(oldSsid.c_str(), oldPw.c_str());   // go back to what worked before
+    notifyStatus(ST_WIFI_FAIL);
+  }
+  memset(wifiPw, 0, sizeof(wifiPw));
+}
+
+static void handleScanCmd() {
+  if (receiving || otaActive) { notifyStatus(ST_BUSY); return; }
+  int n = WiFi.scanComplete();
+  if (n == WIFI_SCAN_RUNNING) {                                    // the web page started a scan: wait for it
+    uint32_t t0 = millis();
+    while ((n = WiFi.scanComplete()) == WIFI_SCAN_RUNNING && millis() - t0 < 15000) vTaskDelay(pdMS_TO_TICKS(100));
+  } else {
+    n = WiFi.scanNetworks();                                       // blocks for a few seconds
+  }
+
+  uint16_t maxSsid = peerMtu > 6 ? peerMtu - 6 : 0;                // what fits in one notification
+  String seen[20];
+  int sent = 0;
+  for (int i = 0; i < n && sent < 20; i++) {
+    String s = WiFi.SSID(i);
+    if (s.length() == 0 || s.length() > 32 || s.length() > maxSsid) continue;
+    bool dup = false;
+    for (int k = 0; k < sent; k++) if (seen[k] == s) dup = true;
+    if (dup) continue;
+    seen[sent++] = s;
+    uint8_t buf[3 + 32];
+    buf[0] = ST_SCAN_ITEM;
+    buf[1] = (uint8_t)(int8_t)WiFi.RSSI(i);
+    buf[2] = WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? 1 : 0;
+    memcpy(buf + 3, s.c_str(), s.length());
+    ctrlChar->notify(buf, 3 + s.length());
+    vTaskDelay(pdMS_TO_TICKS(25));                                 // don't flood the notification queue
+  }
+  WiFi.scanDelete();
+  uint8_t done[2] = { ST_SCAN_DONE, (uint8_t)sent };
+  ctrlChar->notify(done, sizeof(done));
+}
+
+static void handleCtrl(const Item* it) {
+  switch (it->data[0]) {
+    case CMD_START: handleStart(it); break;
+    case CMD_END:   handleEnd();     break;
+    case CMD_ABORT: abortQuietly();  break;
+    case CMD_WIFI:  handleWifi(it);  break;
+    case CMD_SCAN:  handleScanCmd(); break;
+  }
+}
+
 static void onIdle() {
   uint32_t idle = millis() - lastActivityMs;
   if (endPending && idle > 5000) {
@@ -306,11 +449,7 @@ static void bleOtaTask(void*) {
       if (it->type == ITEM_DATA) {
         handleData(it);
       } else if (it->type == ITEM_CTRL && it->len >= 1) {
-        switch (it->data[0]) {
-          case CMD_START: handleStart(it); break;
-          case CMD_END:   handleEnd();     break;
-          case CMD_ABORT: abortQuietly();  break;
-        }
+        handleCtrl(it);
       } else if (it->type == ITEM_DISCONNECT) {
         abortQuietly();                                            // phone walked away mid-update
       }
@@ -332,7 +471,7 @@ void bleOtaBegin() {
   NimBLEService* svc = bleServer->createService(SERVICE_UUID);
   nonceChar = svc->createCharacteristic(NONCE_UUID, NIMBLE_PROPERTY::READ, 16);
   nonceChar->setCallbacks(&nonceCallbacks);
-  ctrlChar  = svc->createCharacteristic(CTRL_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::NOTIFY, 64);
+  ctrlChar  = svc->createCharacteristic(CTRL_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::NOTIFY, 160);
   ctrlChar->setCallbacks(&writeCallbacks);
   dataChar  = svc->createCharacteristic(DATA_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR, 512);
   dataChar->setCallbacks(&writeCallbacks);

@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LED Matrix - Bluetooth firmware update</title>
+<title>LED Matrix - Bluetooth setup and updates</title>
 <style>
   :root { color-scheme: dark; }
   body { font-family: system-ui, sans-serif; background: #111; color: #eee; max-width: 520px; margin: 0 auto; padding: 20px; }
   h1 { font-size: 1.3em; }
+  h2 { font-size: 1.1em; margin-top: 30px; }
   label { display: block; margin: 14px 0 6px; }
-  input[type=password], input[type=file] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #1c1c1c; color: #eee; }
+  input[type=password], input[type=text], input[type=file], select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #1c1c1c; color: #eee; }
   button { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.1em; border: 0; border-radius: 10px; background: #0a84ff; color: #fff; }
   button:disabled { background: #333; color: #888; }
   progress { width: 100%; height: 18px; margin-top: 18px; }
@@ -18,7 +19,7 @@
 </style>
 </head>
 <body>
-<h1>LED Matrix - Bluetooth firmware update</h1>
+<h1>LED Matrix - Bluetooth setup and updates</h1>
 <small>Works in Chrome or Edge (desktop, Android). On iPhone/iPad use the Bluefy browser.
 Open this file directly, or serve it with <code>python3 -m http.server</code> and visit
 <code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page.</small>
@@ -26,6 +27,18 @@ Open this file directly, or serve it with <code>python3 -m http.server</code> an
 <label for="pw">Admin password (the one from the Settings page, or OTA_PASSWORD in secrets.h if you never changed it)</label>
 <input type="password" id="pw" autocomplete="off">
 
+<h2>1. Set up WiFi</h2>
+<small>Sends your WiFi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
+The board tests the connection first and only saves it if it works.</small>
+<button id="wifiScan">Connect and scan for networks</button>
+<label for="ssid">Network</label>
+<select id="ssid"><option value="__other__">Other network (type the name below)</option></select>
+<input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off" style="margin-top:8px">
+<label for="wpw">WiFi password (leave blank for an open network)</label>
+<input type="password" id="wpw" autocomplete="off">
+<button id="wifiSend">Send WiFi to the board</button>
+
+<h2>2. Update firmware</h2>
 <label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
 <input type="file" id="file" accept=".bin">
 
@@ -49,6 +62,7 @@ const STATUS = {
   0xE4: 'Size mismatch: the transfer was incomplete',
   0xE5: 'Device is busy with another update',
   0xE6: 'Device rejected the request',
+  0xE8: 'The board could not join that WiFi network. Check the WiFi password, and that the network is 2.4 GHz and in range of the board',
   0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
 };
 
@@ -223,6 +237,121 @@ async function update() {
   log('Update complete. The device is restarting with the new firmware.');
   try { device.gatt.disconnect(); } catch (e) {}
 }
+
+
+// ---------------- WiFi setup over Bluetooth ----------------
+const WIFI_SALT = new TextEncoder().encode('ledmatrix-wifi');
+const WIFI_ITER = 5000;
+let wifiSession = null;
+
+async function wifiConnect() {
+  if (wifiSession && wifiSession.device.gatt.connected) return wifiSession;
+  if (!navigator.bluetooth) throw new Error('This browser has no Web Bluetooth. Use Chrome or Edge (Bluefy on iOS).');
+  log('Choose your device in the Bluetooth picker...');
+  const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+  log(`Connecting to ${device.name || 'device'}...`);
+  const gatt = await device.gatt.connect();
+  const svc = await gatt.getPrimaryService(SERVICE);
+  const s = { device, nonceChar: await svc.getCharacteristic(NONCE), ctrl: await svc.getCharacteristic(CTRL), onStatus: null };
+  s.ctrl.addEventListener('characteristicvaluechanged', e => { if (s.onStatus) s.onStatus(e.target.value); });
+  await s.ctrl.startNotifications();
+  wifiSession = s;
+  return s;
+}
+
+function ssidChanged() {
+  $('ssid2').style.display = $('ssid').value === '__other__' ? 'block' : 'none';
+}
+
+async function wifiScan() {
+  const s = await wifiConnect();
+  log('Scanning for WiFi networks near the board (a few seconds)...');
+  const nets = [];
+  const done = new Promise((resolve, reject) => {
+    const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the scan to finish')); }, 25000);
+    s.onStatus = v => {
+      const st = v.getUint8(0);
+      if (st === 0x06 && v.byteLength > 3) {                      // one network
+        const ssid = new TextDecoder().decode(new Uint8Array(v.buffer, v.byteOffset + 3, v.byteLength - 3));
+        nets.push({ ssid, rssi: v.getInt8(1), open: v.getUint8(2) === 1 });
+      } else if (st === 0x07) { clearTimeout(t); s.onStatus = null; resolve(); }
+      else if (st >= 0xE0) { clearTimeout(t); s.onStatus = null; reject(new Error(STATUS[st] || `Device error 0x${st.toString(16)}`)); }
+    };
+  });
+  await s.ctrl.writeValueWithResponse(new Uint8Array([0x05]));
+  await done;
+
+  const sel = $('ssid');
+  sel.innerHTML = '';
+  nets.sort((a, b) => b.rssi - a.rssi).forEach(n => {
+    const o = document.createElement('option');
+    o.value = n.ssid;
+    o.textContent = `${n.ssid}${n.open ? ' (open)' : ''}   ${n.rssi} dBm`;
+    sel.appendChild(o);
+  });
+  const other = document.createElement('option');
+  other.value = '__other__';
+  other.textContent = 'Other network (type the name below)';
+  sel.appendChild(other);
+  if (nets.length) sel.value = nets[0].ssid;
+  ssidChanged();
+  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send WiFi".`
+                  : 'No networks found. Type the name of yours below.');
+}
+
+async function wifiSend() {
+  const adminPw = $('pw').value;
+  const ssid = $('ssid').value === '__other__' ? $('ssid2').value : $('ssid').value;
+  const wpw = $('wpw').value;
+  const enc = new TextEncoder();
+  const ssidB = enc.encode(ssid), pwB = enc.encode(wpw);
+  if (!adminPw) throw new Error('Enter the admin password first');
+  if (ssidB.length < 1 || ssidB.length > 32) throw new Error('Choose or type a network name (1 to 32 characters)');
+  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A WiFi password must be 8 to 63 characters (or blank for an open network)');
+
+  const s = await wifiConnect();
+  const nv = await s.nonceChar.readValue();
+  const nonce = new Uint8Array(nv.buffer, nv.byteOffset, nv.byteLength).slice();
+  if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
+
+  // key = PBKDF2-HMAC-SHA256(admin password, "ledmatrix-wifi" + nonce), then AES-256-GCM
+  const base = await crypto.subtle.importKey('raw', enc.encode(adminPw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: concat(WIFI_SALT, nonce), iterations: WIFI_ITER },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const plain = concat(new Uint8Array([ssidB.length]), ssidB, new Uint8Array([pwB.length]), pwB);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce.slice(0, 12), tagLength: 128 }, key, plain));
+
+  log(`Sending the login for "${ssid}"; the board will test it (up to 15 s)...`);
+  const result = new Promise((resolve, reject) => {
+    const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the board')); }, 40000);
+    s.onStatus = v => {
+      const st = v.getUint8(0);
+      if (st === 0x08 || st >= 0xE0) { clearTimeout(t); s.onStatus = null; resolve(v); }
+    };
+  });
+  await s.ctrl.writeValueWithResponse(concat(new Uint8Array([0x04]), sealed));
+  const v = await result;
+  const st = v.getUint8(0);
+  if (st !== 0x08) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
+  const ip = [1, 2, 3, 4].map(i => v.getUint8(i)).join('.');
+  log(`Success! The board joined "${ssid}" and got the address ${ip}. It saved the login and is restarting.`);
+  log(`Connect your phone or computer to "${ssid}" and open http://${ip}/ (or the board's .local name).`);
+  try { s.device.gatt.disconnect(); } catch (e) {}
+  wifiSession = null;
+}
+
+function guarded(button, fn) {
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await fn(); } catch (e) { log(`ERROR: ${e.message || e}`); }
+    finally { button.disabled = false; }
+  };
+}
+guarded($('wifiScan'), wifiScan);
+guarded($('wifiSend'), wifiSend);
+$('ssid').onchange = ssidChanged;
+ssidChanged();
 
 $('go').onclick = async () => {
   $('go').disabled = true;
