@@ -8,7 +8,7 @@
 #define WIFI_PASSWORD  ""
 
 // The hostname gives you http://<hostname>.local, the Bluetooth name and the name of the setup network.
-#define OTA_HOSTNAME   "ledmatrix"
+#define OTA_HOSTNAME   "character-light-box"
 
 // DEFAULT admin password (at least 8 characters). It protects Settings, Firmware update, Arduino IDE
 // and Bluetooth updates, and the setup network. You can change it from the web page (Settings);
