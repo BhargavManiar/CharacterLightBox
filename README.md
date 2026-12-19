@@ -77,3 +77,15 @@ Please note uploading over Wi-Fi is not working from the devcontiner, the follow
 ```bash
 arduino-cli upload -p <ip-address> --protocol network --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --upload-field password=YOUR_OTA_PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
 ```
+
+#### Helper Script
+
+This project has a helper script for compiling and upload the software. Here are a few example usages.
+
+```bash
+./helper_script/helper.sh compile
+./helper_script/helper.sh compile --clean
+./helper_script/helper.sh upload 
+./helper_script/helper.sh upload -w
+./helper_script/helper.sh compile upload 
+```
