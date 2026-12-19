@@ -44,7 +44,6 @@
     <img src="./Finished%20Character%20Light%20Box%20Images/B-Character-Light-Box-Back.jpeg" alt="Front off" height="300">
 </p>
 
-
 #### Electronics Assembly
 
 1. Cut 3 wires of appropriate colours (single or multicore) about 80mm.
@@ -53,7 +52,8 @@
 4. Apply about 10mm heat shrink around the exposed wire and the pin.
 5. Solder on the wires to the LED matrix (see connections table).
 6. Use black tape to secure the LED matrix in the centre of the acrylic piece.
-7. Thread a USB-C cable through from the hole at the back of the Character Light Box.
-8. Connect the ESP32-C3 to it
-9. Close the front laser ply cutout piece.
-10. Connect the cable to a power source, like a computer.
+7. Apply bluetac or opaque tape over the red led on the ESP32-C3.
+8. Thread a USB-C cable through from the hole at the back of the Character Light Box.
+9. Connect the ESP32-C3 to it
+10. Close the front laser ply cutout piece.
+11. Connect the cable to a power source, like a computer.
