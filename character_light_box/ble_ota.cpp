@@ -32,6 +32,8 @@
 //                 key = PBKDF2-HMAC-SHA256(admin password, "character-light-box-wifi" + nonce, 5000 iterations), IV = nonce[0..11]
 //                 the board tests the WiFi login, saves it only if it works, then restarts
 //        SCAN   = 0x05 : the board replies with SCAN_ITEM notifications, then SCAN_DONE
+//        PASSWORD = 0x06, AES-256-GCM(ciphertext + tag) of [newLen][new password], same scheme but the key salt is
+//                 "ledmatrix-pass" + nonce and the key comes from the CURRENT admin password (so decrypting proves it)
 //   READY notification  = 0x00, chunk(2), window(2)   chunk = bytes per write, window = max unacknowledged bytes
 //   ACK    notification = 0x02, bytesReceived(4)       sent every few KB (and repeated while idle)
 //   RESEND notification = 0x03, expectedOffset(4)      a packet was missed: continue from this offset
@@ -41,13 +43,13 @@
 #define CTRL_UUID    "d7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c03"
 #define DATA_UUID    "d7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c04"
 
-enum : uint8_t { CMD_START = 0x01, CMD_END = 0x02, CMD_ABORT = 0x03, CMD_WIFI = 0x04, CMD_SCAN = 0x05 };
+enum : uint8_t { CMD_START = 0x01, CMD_END = 0x02, CMD_ABORT = 0x03, CMD_WIFI = 0x04, CMD_SCAN = 0x05, CMD_PASSWORD = 0x06 };
 enum : uint8_t {
   ST_READY = 0x00, ST_DONE = 0x01,
   ST_BAD_AUTH = 0xE0, ST_BEGIN_FAIL = 0xE1, ST_WRITE_FAIL = 0xE2,
   ST_CRC_FAIL = 0xE3, ST_SIZE_FAIL = 0xE4, ST_BUSY = 0xE5, ST_BAD_REQUEST = 0xE6, ST_OVERRUN = 0xE7
 };
-enum : uint8_t { ST_ACK = 0x02, ST_RESEND = 0x03, ST_SCAN_ITEM = 0x06, ST_SCAN_DONE = 0x07, ST_WIFI_OK = 0x08, ST_WIFI_FAIL = 0xE8 };
+enum : uint8_t { ST_ACK = 0x02, ST_RESEND = 0x03, ST_SCAN_ITEM = 0x06, ST_SCAN_DONE = 0x07, ST_WIFI_OK = 0x08, ST_PASSWORD_OK = 0x09, ST_WIFI_FAIL = 0xE8 };
 #define QUEUE_DEPTH 40
 
 #if BLE_OTA_ENABLED
@@ -321,32 +323,50 @@ static bool pbkdf2Sha256(const char* pw, size_t pwLen, const uint8_t* salt, size
   return ok;
 }
 
-static void handleWifi(const Item* it) {
-  if (receiving || otaActive) { notifyStatus(ST_BUSY); return; }
-  // layout: command(1) + ciphertext(n) + tag(16), plaintext = ssidLen, ssid, pwLen, pw
-  if (it->len < 1 + 2 + 16 || it->len > 1 + 97 + 16) { notifyStatus(ST_BAD_REQUEST); return; }
+enum SealResult { SEAL_OK, SEAL_BAD_REQUEST, SEAL_BAD_AUTH };
+
+// Opens a command whose payload is encrypted with a key made from the admin password.
+// Layout: command(1) + ciphertext(n) + tag(16). 'purpose' (14 bytes) keeps the keys for different
+// commands apart, so a packet made for one command can't be replayed as another.
+// A successful decrypt proves the sender knows the current admin password.
+static SealResult openSealed(const Item* it, const char* purpose, uint8_t* plain, size_t* plainLen) {
+  if (it->len < 1 + 2 + 16 || it->len > 1 + 97 + 16) return SEAL_BAD_REQUEST;
   size_t n = it->len - 1 - 16;
-  if (!nonceValid) { notifyStatus(ST_BAD_AUTH); return; }
+  if (!nonceValid) return SEAL_BAD_AUTH;
   nonceValid = false;                                              // each challenge works once
 
   char adminPw[ADMIN_PASSWORD_MAX + 1];
   adminPasswordCopy(adminPw, sizeof(adminPw));
   uint8_t salt[14 + 16];
-  memcpy(salt, "character-light-box-wifi", 14);
+  memcpy(salt, purpose, 14);
   memcpy(salt + 14, nonce, 16);
   uint8_t key[32];
-  if (!pbkdf2Sha256(adminPw, strlen(adminPw), salt, sizeof(salt), WIFI_PBKDF2_ITER, key)) { notifyStatus(ST_BAD_REQUEST); return; }
+  bool derived = pbkdf2Sha256(adminPw, strlen(adminPw), salt, sizeof(salt), WIFI_PBKDF2_ITER, key);
+  memset(adminPw, 0, sizeof(adminPw));
+  if (!derived) return SEAL_BAD_REQUEST;
 
-  uint8_t plain[100];
   mbedtls_gcm_context gcm;
   mbedtls_gcm_init(&gcm);
   int rc = mbedtls_gcm_setkey(&gcm, MBEDTLS_CIPHER_ID_AES, key, 256);
   if (rc == 0) rc = mbedtls_gcm_auth_decrypt(&gcm, n, nonce, 12, nullptr, 0, it->data + 1 + n, 16, it->data + 1, plain);
   mbedtls_gcm_free(&gcm);
   memset(key, 0, sizeof(key));
-  if (rc != 0) {                                                   // wrong admin password, or the data was tampered with
-    DBG("BLE OTA: WiFi request rejected (bad key)\n");
-    notifyStatus(ST_BAD_AUTH);
+  if (rc != 0) {                                                   // wrong password, or the data was tampered with
+    vTaskDelay(pdMS_TO_TICKS(1000));                               // slows down password guessing
+    return SEAL_BAD_AUTH;
+  }
+  *plainLen = n;
+  return SEAL_OK;
+}
+
+static void handleWifi(const Item* it) {
+  if (receiving || otaActive) { notifyStatus(ST_BUSY); return; }
+  uint8_t plain[100];
+  size_t n = 0;
+  SealResult sr = openSealed(it, "ledmatrix-wifi", plain, &n);     // plaintext = ssidLen, ssid, pwLen, pw
+  if (sr != SEAL_OK) {
+    DBG("BLE OTA: WiFi request rejected\n");
+    notifyStatus(sr == SEAL_BAD_AUTH ? ST_BAD_AUTH : ST_BAD_REQUEST);
     return;
   }
 
@@ -384,6 +404,31 @@ static void handleWifi(const Item* it) {
     notifyStatus(ST_WIFI_FAIL);
   }
   memset(wifiPw, 0, sizeof(wifiPw));
+}
+
+static void handlePassword(const Item* it) {
+  if (receiving || otaActive) { notifyStatus(ST_BUSY); return; }
+  uint8_t plain[100];
+  size_t n = 0;
+  SealResult sr = openSealed(it, "ledmatrix-pass", plain, &n);     // plaintext = newLen, new password
+  if (sr != SEAL_OK) {
+    DBG("BLE OTA: password change rejected\n");
+    notifyStatus(sr == SEAL_BAD_AUTH ? ST_BAD_AUTH : ST_BAD_REQUEST);
+    return;
+  }
+  size_t len = plain[0];
+  if (len < ADMIN_PASSWORD_MIN || len > ADMIN_PASSWORD_MAX || 1 + len != n) { notifyStatus(ST_BAD_REQUEST); return; }
+
+  char newPw[ADMIN_PASSWORD_MAX + 1];
+  memcpy(newPw, plain + 1, len);
+  newPw[len] = 0;
+  memset(plain, 0, sizeof(plain));
+  bool ok = adminPasswordSet(String(newPw));                       // saved in flash; the web page, Arduino IDE and Bluetooth use it from now on
+  memset(newPw, 0, sizeof(newPw));
+  if (!ok) { notifyStatus(ST_BAD_REQUEST); return; }
+  otaApplyPassword();
+  DBG("BLE OTA: admin password changed\n");
+  notifyStatus(ST_PASSWORD_OK);
 }
 
 static void handleScanCmd() {
@@ -425,6 +470,7 @@ static void handleCtrl(const Item* it) {
     case CMD_END:   handleEnd();     break;
     case CMD_ABORT: abortQuietly();  break;
     case CMD_WIFI:  handleWifi(it);  break;
+    case CMD_PASSWORD: handlePassword(it); break;
     case CMD_SCAN:  handleScanCmd(); break;
   }
 }

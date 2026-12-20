@@ -41,7 +41,16 @@ You'll be asked for the admin password when you send.</small>
 <input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off" style="margin-top:8px">
 <label for="wpw">Wi-Fi Password</label>
 <input type="password" id="wpw" autocomplete="off">
-<button id="wifiSend">Send Wi-Fi Credentials to CharacterLightBox</button>
+<button id="wifiSend">Send Wi-Fi Credentials to the board</button>
+
+<h2>Change Admin Password</h2>
+<small>Changes the password for the Settings page, firmware updates (WiFi and Bluetooth), the setup network and this page.
+8 to 63 characters. You'll be asked for the <b>current</b> password in a pop-up.</small>
+<label for="np1">New password</label>
+<input type="password" id="np1" autocomplete="off">
+<label for="np2">Repeat new password</label>
+<input type="password" id="np2" autocomplete="off">
+<button id="pwChange">Change admin password</button>
 
 <h2>Update Firmware</h2>
 <label for="file">Firmware file (character_light_box.ino.bin)</label>
@@ -145,7 +154,7 @@ async function update() {
   if (!file) throw new Error('Choose a firmware .bin file first');
   if (!navigator.bluetooth) throw new Error('This browser has no Web Bluetooth. Use Chrome or Edge (Bluefy on iOS).');
   const password = await askPassword();
-  if (!password) { log('Cancelled: the admin password is needed.'); return; }
+  if (!password) { log('Cancelled: the admin password is needed.'); return false; }
 
   const fw = new Uint8Array(await file.arrayBuffer());
   const crc = crc32(fw);
@@ -278,8 +287,17 @@ async function update() {
 }
 
 
-// ---------------- Wi-Fi setup over Bluetooth ----------------
-const WIFI_SALT = new TextEncoder().encode('character-light-box-wifi');
+// ---------------- WiFi setup over Bluetooth ----------------
+// Encrypts a command for the board. Key = PBKDF2-HMAC-SHA256(admin password, purpose + nonce), cipher = AES-256-GCM.
+// 'purpose' is a 14-character label that keeps keys for different commands apart.
+async function sealForBoard(adminPw, purpose, nonce, plain) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(adminPw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: concat(enc.encode(purpose), nonce), iterations: WIFI_ITER },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  return new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce.slice(0, 12), tagLength: 128 }, key, plain));
+}
 const WIFI_ITER = 5000;
 let wifiSession = null;
 
@@ -334,7 +352,7 @@ async function wifiScan() {
   sel.appendChild(other);
   if (nets.length) sel.value = nets[0].ssid;
   ssidChanged();
-  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send Wi-Fi".`
+  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send Wi-Fi credentials".`
                   : 'No networks found. Type the name of yours below.');
 }
 
@@ -347,20 +365,15 @@ async function wifiSend() {
   if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A Wi-Fi password must be 8 to 63 characters (or blank for an open network)');
 
   const adminPw = await askPassword();
-  if (!adminPw) { log('Cancelled: the admin password is needed.'); return; }
+  if (!adminPw) { log('Cancelled: the admin password is needed.'); return false; }
 
   const s = await wifiConnect();
   const nv = await s.nonceChar.readValue();
   const nonce = new Uint8Array(nv.buffer, nv.byteOffset, nv.byteLength).slice();
   if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
 
-  // key = PBKDF2-HMAC-SHA256(admin password, "character-light-box-wifi" + nonce), then AES-256-GCM
-  const base = await crypto.subtle.importKey('raw', enc.encode(adminPw), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: concat(WIFI_SALT, nonce), iterations: WIFI_ITER },
-    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
   const plain = concat(new Uint8Array([ssidB.length]), ssidB, new Uint8Array([pwB.length]), pwB);
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce.slice(0, 12), tagLength: 128 }, key, plain));
+  const sealed = await sealForBoard(adminPw, 'character-light-box-wifi', nonce, plain);
 
   log(`Sending the login for "${ssid}"; the board will test it (up to 15 s)...`);
   const result = new Promise((resolve, reject) => {
@@ -382,15 +395,54 @@ async function wifiSend() {
   wifiSession = null;
 }
 
+async function passwordChange() {
+  const np1 = $('np1').value, np2 = $('np2').value;
+  const npB = new TextEncoder().encode(np1);
+  if (npB.length < 8 || npB.length > 63) throw new Error('The new password must be 8 to 63 characters');
+  if (np1 !== np2) throw new Error('The two new passwords do not match');
+
+  const current = await askPassword();
+  if (!current) { log('Cancelled: the current admin password is needed.'); return false; }
+
+  const s = await wifiConnect();
+  const nv = await s.nonceChar.readValue();
+  const nonce = new Uint8Array(nv.buffer, nv.byteOffset, nv.byteLength).slice();
+  if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
+
+  const sealed = await sealForBoard(current, 'ledmatrix-pass', nonce, concat(new Uint8Array([npB.length]), npB));
+  log('Sending the new password (encrypted)...');
+  const result = new Promise((resolve, reject) => {
+    const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the board')); }, 30000);
+    s.onStatus = v => {
+      const st = v.getUint8(0);
+      if (st === 0x09 || st >= 0xE0) { clearTimeout(t); s.onStatus = null; resolve(v); }
+    };
+  });
+  await s.ctrl.writeValueWithResponse(concat(new Uint8Array([0x06]), sealed));
+  const st = (await result).getUint8(0);
+  if (st === 0xE0) cachedPassword = '';                    // the current password was wrong: ask again next time
+  if (st !== 0x09) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
+
+  cachedPassword = np1;                                    // later actions on this page use the new password
+  $('np1').value = ''; $('np2').value = '';
+  log('Done. The admin password has been changed.');
+  log('Use the new one for the Settings page, firmware updates and this page. The setup network switches to it after the next restart.');
+  try { s.device.gatt.disconnect(); } catch (e) {}
+  wifiSession = null;
+}
+
 function guarded(button, fn) {
   button.onclick = async () => {
     button.disabled = true;
-    try { await fn(); } catch (e) { log(`ERROR: ${e.message || e}`); }
+    let outcome = 'ok';
+    try { if ((await fn()) === false) outcome = null; } catch (e) { log(`ERROR: ${e.message || e}`); outcome = 'err'; }
     finally { button.disabled = false; }
+    if (outcome) flash(button, outcome);
   };
 }
 guarded($('wifiScan'), wifiScan);
 guarded($('wifiSend'), wifiSend);
+guarded($('pwChange'), passwordChange);
 $('ssid').onchange = ssidChanged;
 ssidChanged();
 
@@ -398,13 +450,16 @@ $('go').onclick = async () => {
   $('go').disabled = true;
   $('bar').value = 0;
   logEl.textContent = '';
+  let outcome = 'ok';
   try {
-    await update();
+    if ((await update()) === false) outcome = null;       // false = cancelled at the password pop-up
   } catch (e) {
     log(`ERROR while ${stage}: ` + (e.message || e));
+    outcome = 'err';
   } finally {
     $('go').disabled = false;
   }
+  if (outcome) flash($('go'), outcome);
 };
 </script>
 </body>

@@ -27,6 +27,7 @@ ARDUINO_CONFIG="$WORKSPACE_DIR/.vscode/arduino.json"
 SKETCH=$(jq -r '.sketch' "$ARDUINO_CONFIG")
 FQBN=$(jq -r '.board' "$ARDUINO_CONFIG")
 BOARD_OPTIONS=$(jq -r '.configuration // empty' "$ARDUINO_CONFIG")
+OUTPUT_PATH=$(jq -r '.output' "$ARDUINO_CONFIG")
 
 # Resolve sketch directory
 SKETCH_DIR="$WORKSPACE_DIR/$(dirname "$SKETCH")"
@@ -40,6 +41,8 @@ ARGS=(
 if [[ -n "$BOARD_OPTIONS" ]]; then
     ARGS+=(--board-options "$BOARD_OPTIONS")
 fi
+
+ARGS+=(--build-path "$OUTPUT_PATH")
 
 
 # --------------------------------------------------
@@ -207,11 +210,11 @@ compile() {
 
     if [[ "$CLEAN_BUILD" == true ]]; then
         echo "Clean compile..."
-        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR"
+        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build"
     fi
 
     echo "Compiling..."
-    arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR"
+    arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build"
 
 }
 
@@ -254,7 +257,7 @@ for action in "${ACTIONS[@]}"; do
         upload)
             upload
             ;;
-
+            
     esac
 
 done
