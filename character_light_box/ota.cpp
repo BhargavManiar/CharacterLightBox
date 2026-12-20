@@ -120,7 +120,7 @@ void handleUpdateUpload() {
 }
 
 void otaBegin() {
-  ArduinoOTA.setHostname(OTA_HOSTNAME);   // also starts mDNS: http://ledmatrix.local
+  ArduinoOTA.setHostname(OTA_HOSTNAME);   // also starts mDNS: http://character-light-box.local
   otaApplyPassword();
   ArduinoOTA.onStart(enterUpdateMode);
   ArduinoOTA.onProgress([](unsigned int done, unsigned int total) { showProgress(done, total); });

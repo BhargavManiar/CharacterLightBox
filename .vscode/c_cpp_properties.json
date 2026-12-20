@@ -399,7 +399,7 @@
                 "ARDUINO_VARIANT=\"esp32c3\"",
                 "ARDUINO_PARTITION_min_spiffs",
                 "ARDUINO_HOST_OS=\"linux\"",
-                "ARDUINO_FQBN=\"esp32:esp32:esp32c3:JTAGAdapter=default,CDCOnBoot=cdc,PartitionScheme=min_spiffs,CPUFreq=160,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none,EraseFlash=none,ZigbeeMode=default\"",
+                "ARDUINO_FQBN=\"esp32:esp32:esp32c3:JTAGAdapter=default,CDCOnBoot=cdc,PartitionScheme=min_spiffs,CPUFreq=160,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=115200,DebugLevel=none,EraseFlash=none,ZigbeeMode=default\"",
                 "ESP32=ESP32",
                 "CORE_DEBUG_LEVEL=0",
                 "ARDUINO_USB_MODE=1",

@@ -279,7 +279,7 @@ async function update() {
 
 
 // ---------------- Wi-Fi setup over Bluetooth ----------------
-const WIFI_SALT = new TextEncoder().encode('ledmatrix-wifi');
+const WIFI_SALT = new TextEncoder().encode('character-light-box-wifi');
 const WIFI_ITER = 5000;
 let wifiSession = null;
 
@@ -354,7 +354,7 @@ async function wifiSend() {
   const nonce = new Uint8Array(nv.buffer, nv.byteOffset, nv.byteLength).slice();
   if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
 
-  // key = PBKDF2-HMAC-SHA256(admin password, "ledmatrix-wifi" + nonce), then AES-256-GCM
+  // key = PBKDF2-HMAC-SHA256(admin password, "character-light-box-wifi" + nonce), then AES-256-GCM
   const base = await crypto.subtle.importKey('raw', enc.encode(adminPw), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt: concat(WIFI_SALT, nonce), iterations: WIFI_ITER },

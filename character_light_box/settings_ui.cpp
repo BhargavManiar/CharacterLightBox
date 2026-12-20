@@ -47,7 +47,7 @@ At least 8 characters.</small>
 <script>
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let host='ledmatrix';
+let host='character-light-box';
 async function netinfo(){
   try{
     const n=await (await fetch('/netinfo')).json();

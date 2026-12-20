@@ -29,7 +29,7 @@
 //        the device only accepts the packet that continues exactly where it stopped, ignores
 //        duplicates, and answers a gap with RESEND so the client goes back and sends it again.
 //        WIFI   = 0x04, AES-256-GCM(ciphertext + 16-byte tag) of [ssidLen][ssid][pwLen][pw]
-//                 key = PBKDF2-HMAC-SHA256(admin password, "ledmatrix-wifi" + nonce, 5000 iterations), IV = nonce[0..11]
+//                 key = PBKDF2-HMAC-SHA256(admin password, "character-light-box-wifi" + nonce, 5000 iterations), IV = nonce[0..11]
 //                 the board tests the WiFi login, saves it only if it works, then restarts
 //        SCAN   = 0x05 : the board replies with SCAN_ITEM notifications, then SCAN_DONE
 //   READY notification  = 0x00, chunk(2), window(2)   chunk = bytes per write, window = max unacknowledged bytes
@@ -332,7 +332,7 @@ static void handleWifi(const Item* it) {
   char adminPw[ADMIN_PASSWORD_MAX + 1];
   adminPasswordCopy(adminPw, sizeof(adminPw));
   uint8_t salt[14 + 16];
-  memcpy(salt, "ledmatrix-wifi", 14);
+  memcpy(salt, "character-light-box-wifi", 14);
   memcpy(salt + 14, nonce, 16);
   uint8_t key[32];
   if (!pbkdf2Sha256(adminPw, strlen(adminPw), salt, sizeof(salt), WIFI_PBKDF2_ITER, key)) { notifyStatus(ST_BAD_REQUEST); return; }
