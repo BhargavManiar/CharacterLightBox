@@ -10,7 +10,7 @@
 // The hostname gives you http://<hostname>.local, the Bluetooth name and the name of the setup network.
 #define OTA_HOSTNAME   "character-light-box"
 
-// DEFAULT admin password (at least 8 characters). It protects Settings, Firmware update, Arduino IDE
+// DEFAULT admin password (at least 8 characters). It protects Settings (including firmware updates), Arduino IDE
 // and Bluetooth updates, and the setup network. You can change it from the web page (Settings);
 // the changed one is stored on the board and replaces this default.
 // Web page login: user "admin" plus this password.

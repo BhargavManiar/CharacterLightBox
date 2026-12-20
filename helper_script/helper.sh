@@ -210,11 +210,11 @@ compile() {
 
     if [[ "$CLEAN_BUILD" == true ]]; then
         echo "Clean compile..."
-        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build"
+        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build-cli"
     fi
 
     echo "Compiling..."
-    arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build"
+    arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build-cli"
 
 }
 
@@ -229,13 +229,13 @@ upload() {
         wireless)
             echo "Uploading wirelessly..."
             echo "Target IP: $IP_ADDRESS"
-            arduino-cli upload -p $IP_ADDRESS --protocol network --fqbn $FQBN --upload-field password=$PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
+            arduino-cli upload -p $IP_ADDRESS --protocol network --fqbn $FQBN --upload-field password=$PASSWORD --input-file ./character_light_box/build-cli/character_light_box.ino.bin
             ;;
 
         cable)
             echo "Uploading over cable..."
             echo "COM Port: $COM_PORT"
-            arduino-cli upload -p $COM_PORT --fqbn $FQBN --input-file character_light_box/build/character_light_box.ino.bin
+            arduino-cli upload -p $COM_PORT --fqbn $FQBN --input-file character_light_box/build-cli/character_light_box.ino.bin
             ;;
 
     esac
