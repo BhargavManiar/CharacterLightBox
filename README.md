@@ -37,7 +37,7 @@ arduino-cli lib install "Adafruit NeoPixel@1.16.0" "NimBLE-Arduino@2.6.0"
 
 1. Create a copy of `secrets.example.h`, name it `secrets.h`.
 2. Set your `WIFI_SSID`, `WIFI_PASSWORD`, `OTA_PASSWORD` and `OTA_HOSTNAME` values.
-3. If you want to use the `helper.sh` script, create a copy of `config.example.conf`, name it `config.conf` and polulate the fields in the file.
+3. If you want to use the `helper.sh` script, create a copy of `config.example.conf`, name it `config.conf` and populate the fields in the file.
 
 ### Compile & Upload
 

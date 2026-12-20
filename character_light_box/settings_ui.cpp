@@ -51,7 +51,7 @@ static const char SETTINGS_PAGE[] PROGMEM = R"HTML(
 <p id="wmsg" class="m"></p>
 
 <h2>Admin password</h2>
-<small>Password needs to have atleast 8 characters.</small>
+<small>Password needs to have at least 8 characters.</small>
 <input id="cur" type="password" placeholder="Current password" autocomplete="off">
 <input id="np1" type="password" placeholder="New password" autocomplete="off">
 <input id="np2" type="password" placeholder="Repeat new password" autocomplete="off">
