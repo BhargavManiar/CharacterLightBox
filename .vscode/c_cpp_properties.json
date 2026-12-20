@@ -374,6 +374,8 @@
                 "/root/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/Update/src",
                 "/root/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/ArduinoOTA/src",
                 "/root/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/ESPmDNS/src",
+                "/root/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/DNSServer/src",
+                "/root/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/AsyncUDP/src",
                 "/root/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/Hash/src",
                 "/root/.arduino15/packages/esp32/tools/esp-rv32/2601/riscv32-esp-elf/include/c++/14.2.0",
                 "/root/.arduino15/packages/esp32/tools/esp-rv32/2601/riscv32-esp-elf/include/c++/14.2.0/riscv32-esp-elf",
