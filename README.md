@@ -72,7 +72,7 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3:PartitionScheme=mi
 
 ##### Over Wi-Fi
 
-Please note uploading over Wi-Fi is not working from the devcontiner, the following command should be run from the host.
+Please note uploading over Wi-Fi is not working from the devcontiner, the following command should be run from the host. Make sure your host machine has the same board support package version as the devcontainer for this to work.
 
 ```bash
 arduino-cli upload -p <ip-address> --protocol network --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --upload-field password=YOUR_OTA_PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
