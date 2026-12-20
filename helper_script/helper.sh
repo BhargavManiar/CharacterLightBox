@@ -19,6 +19,29 @@ CLEAN_BUILD=false
 # Actions
 ACTIONS=()
 
+# Resolve workspace directory relative to this script
+WORKSPACE_DIR="$(dirname "$SCRIPT_DIR")"
+ARDUINO_CONFIG="$WORKSPACE_DIR/.vscode/arduino.json"
+
+# Read settings from Arduino configuration
+SKETCH=$(jq -r '.sketch' "$ARDUINO_CONFIG")
+FQBN=$(jq -r '.board' "$ARDUINO_CONFIG")
+BOARD_OPTIONS=$(jq -r '.configuration // empty' "$ARDUINO_CONFIG")
+
+# Resolve sketch directory
+SKETCH_DIR="$WORKSPACE_DIR/$(dirname "$SKETCH")"
+
+# Build command
+ARGS=(
+    --fqbn "$FQBN"
+)
+
+# Apply board menu options if configured
+if [[ -n "$BOARD_OPTIONS" ]]; then
+    ARGS+=(--board-options "$BOARD_OPTIONS")
+fi
+
+
 # --------------------------------------------------
 # Argument parsing
 # --------------------------------------------------
@@ -184,12 +207,11 @@ compile() {
 
     if [[ "$CLEAN_BUILD" == true ]]; then
         echo "Clean compile..."
-         arduino-cli compile --clean --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs character_light_box --build-path ./character_light_box/build 
+        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR"
     fi
 
     echo "Compiling..."
-    arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs character_light_box --build-path ./character_light_box/build 
-
+    arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR"
 
 }
 
@@ -204,13 +226,13 @@ upload() {
         wireless)
             echo "Uploading wirelessly..."
             echo "Target IP: $IP_ADDRESS"
-            arduino-cli upload -p $IP_ADDRESS --protocol network --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --upload-field password=$PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
+            arduino-cli upload -p $IP_ADDRESS --protocol network --fqbn $FQBN --upload-field password=$PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin
             ;;
 
         cable)
             echo "Uploading over cable..."
             echo "COM Port: $COM_PORT"
-            arduino-cli upload -p $COM_PORT --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs wipe=all --input-file character_light_box/build/character_light_box.ino.bin
+            arduino-cli upload -p $COM_PORT --fqbn $FQBN --input-file character_light_box/build/character_light_box.ino.bin
             ;;
 
     esac
