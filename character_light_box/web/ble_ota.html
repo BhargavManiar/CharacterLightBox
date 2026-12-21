@@ -11,38 +11,35 @@
 <main class="wrap">
   <h1>Bluetooth setup and updates</h1>
   <p class="muted">Works in Chrome or Edge (desktop, Android). On iPhone/iPad use the Bluefy browser.
-    Open this file directly, or serve this folder with <code>python3 -m http.server</code> and visit
-    <code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page. Keep <code>style.css</code> next to this file.</p>
 
   <section>
-    <h2>1. Set up WiFi</h2>
-    <p class="muted">Sends your WiFi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
-      The board tests the connection first and only saves it if it works. You'll be asked for the admin password when you send.</p>
-    <button class="primary" id="wifiScan">Connect and scan for networks</button>
+    <h2>Set up Wi-Fi</h2>
+    <p class="muted">Sends your Wi-Fi credentials to the Character Light Box over Bluetooth.
+      The connection will be tested and only saved if it works.</p>
+    <button class="primary" id="wifiScan">Connect to bluetooth and scan for networks</button>
     <label for="ssid">Network</label>
     <select id="ssid"><option value="__other__">Other network (type the name below)</option></select>
     <input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off">
-    <label for="wpw">WiFi password (leave blank for an open network)</label>
+    <label for="wpw">Wi-Fi password (leave blank for an open network)</label>
     <input type="password" id="wpw" autocomplete="off">
-    <button class="primary" id="wifiSend">Send WiFi to the board</button>
+    <button class="primary" id="wifiSend">Send Wi-Fi Credentials</button>
   </section>
 
   <section>
-    <h2>2. Change the admin password</h2>
-    <p class="muted">Changes the password for the Settings page, firmware updates (WiFi and Bluetooth), the setup network and this page.
-      8 to 63 characters. You'll be asked for the <b>current</b> password in a pop-up.</p>
+    <h2>Change Admin Password</h2>
+    <p class="muted">Changes the admin password. The password needs to be 8 to 63 characters.</p>
     <label for="np1">New password</label>
     <input type="password" id="np1" autocomplete="off">
     <label for="np2">Repeat new password</label>
     <input type="password" id="np2" autocomplete="off">
-    <button class="primary" id="pwChange">Change admin password</button>
+    <button class="primary" id="pwChange">Change Admin Password</button>
   </section>
 
   <section>
-    <h2>3. Update firmware</h2>
-    <label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
+    <h2>Update Firmware</h2>
+    <label for="file">Firmware file (.bin.ino)</label>
     <input type="file" id="file" accept=".bin">
-    <button class="primary" id="go">Connect and update</button>
+    <button class="primary" id="go">Connect and Update</button>
     <progress id="bar" max="100" value="0"></progress>
   </section>
 
@@ -50,8 +47,7 @@
 </main>
 
 <dialog id="pwDialog">
-  <h3>Admin password</h3>
-  <p>The password from the Settings page, or the default from secrets.h if you never changed it.</p>
+  <h3>Admin Password</h3>
   <input type="password" id="pwInput" autocomplete="off" placeholder="Admin password">
   <div class="row">
     <button type="button" id="pwCancel">Cancel</button>
@@ -75,7 +71,7 @@ const STATUS = {
   0xE4: 'Size mismatch: the transfer was incomplete',
   0xE5: 'Device is busy with another update',
   0xE6: 'Device rejected the request',
-  0xE8: 'The board could not join that WiFi network. Check the WiFi password, and that the network is 2.4 GHz and in range of the board',
+  0xE8: 'The board could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the board',
   0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
 };
 
@@ -276,7 +272,7 @@ async function update() {
 }
 
 
-// ---------------- WiFi setup over Bluetooth ----------------
+// ---------------- Wi-Fi setup over Bluetooth ----------------
 // Encrypts a command for the board. Key = PBKDF2-HMAC-SHA256(admin password, purpose + nonce), cipher = AES-256-GCM.
 // 'purpose' is a 14-character label that keeps keys for different commands apart.
 async function sealForBoard(adminPw, purpose, nonce, plain) {
@@ -311,7 +307,7 @@ function ssidChanged() {
 
 async function wifiScan() {
   const s = await wifiConnect();
-  log('Scanning for WiFi networks near the board (a few seconds)...');
+  log('Scanning for Wi-Fi networks near the board (a few seconds)...');
   const nets = [];
   const done = new Promise((resolve, reject) => {
     const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the scan to finish')); }, 25000);
@@ -341,7 +337,7 @@ async function wifiScan() {
   sel.appendChild(other);
   if (nets.length) sel.value = nets[0].ssid;
   ssidChanged();
-  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send WiFi".`
+  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send Wi-Fi".`
                   : 'No networks found. Type the name of yours below.');
 }
 
@@ -351,7 +347,7 @@ async function wifiSend() {
   const enc = new TextEncoder();
   const ssidB = enc.encode(ssid), pwB = enc.encode(wpw);
   if (ssidB.length < 1 || ssidB.length > 32) throw new Error('Choose or type a network name (1 to 32 characters)');
-  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A WiFi password must be 8 to 63 characters (or blank for an open network)');
+  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A Wi-Fi password must be 8 to 63 characters (or blank for an open network)');
 
   const adminPw = await askPassword();
   if (!adminPw) { log('Cancelled: the admin password is needed.'); return false; }
