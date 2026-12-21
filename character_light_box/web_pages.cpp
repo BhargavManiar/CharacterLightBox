@@ -150,7 +150,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       let t;
       if (!p.synced) t = 'Waiting for the time from the internet...';
       else {
-        t = 'Time now: ' + p.now;
+        t = 'Time Now: ' + p.now;
         if (!p.enabled) t += ' (schedule is off)';
         else if (p.state === 1) t += ' - should be on';
         else if (p.state === 0) t += ' - should be off';
@@ -384,7 +384,7 @@ body {
 }
 
 .wrap {
-  max-width: 420px;
+  max-width: 320px;
   margin: 0 auto;
 }
 
