@@ -11,12 +11,13 @@
 static DNSServer dns;
 static uint32_t  offlineSince = 0;
 static uint32_t  lastRetry = 0;
+static bool      apSecured = false;   // true if the setup network has a password
 
 String networkApSsid() { return String(OTA_HOSTNAME) + "-setup"; }
 bool   networkInSetupMode() { return setupMode; }
 
 bool networkViaAp() {
-  return setupMode && server.client().localIP() == WiFi.softAPIP();
+  return setupMode && apSecured && server.client().localIP() == WiFi.softAPIP();   // an open network proves nothing, so it still asks for the password
 }
 
 bool networkConnect() {
@@ -54,8 +55,9 @@ void networkStartSetupMode() {
   char pw[ADMIN_PASSWORD_MAX + 1];
   adminPasswordCopy(pw, sizeof(pw));
   String ap = networkApSsid();
-  if (strlen(pw) >= 8) WiFi.softAP(ap.c_str(), pw);   // protected with the admin password
-  else                 WiFi.softAP(ap.c_str());       // WPA2 needs 8+ characters, so this one has to be open
+  apSecured = strlen(pw) >= 8;
+  if (apSecured) WiFi.softAP(ap.c_str(), pw);         // protected with the admin password
+  else           WiFi.softAP(ap.c_str());             // WPA2 needs 8+ characters, so this one has to be open
   dns.start(53, "*", WiFi.softAPIP());                // every web address leads to the setup page
 
   Serial.printf("Setup network \"%s\" is open: join it and a setup page appears (or go to http://%s/settings)\n",
