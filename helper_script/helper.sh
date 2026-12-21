@@ -211,10 +211,10 @@ compile() {
     if [[ "$CLEAN_BUILD" == true ]]; then
         echo "Clean compile..."
         arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build-cli"
+    else
+        echo "Compiling..."
+        arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build-cli"
     fi
-
-    echo "Compiling..."
-    arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build-cli"
 
 }
 
