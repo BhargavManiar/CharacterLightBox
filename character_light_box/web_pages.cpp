@@ -150,10 +150,10 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       let t;
       if (!p.synced) t = 'Waiting for the time from the internet...';
       else {
-        t = 'Time Now: ' + p.now;
+        t = 'Time: ' + p.now;
         if (!p.enabled) t += ' (schedule is off)';
-        else if (p.state === 1) t += ' - should be on';
-        else if (p.state === 0) t += ' - should be off';
+        else if (p.state === 1) t += ' - Should be on';
+        else if (p.state === 0) t += ' - Should be off';
         else t += ' - add some times below';
       }
       $('sch_status').textContent = t;
@@ -569,22 +569,26 @@ button:disabled {
   cursor: pointer;
 }
 
+/* Schedule rows: as wide as the buttons. The time and on/off boxes share the space; the cross keeps its own width. */
 .srow {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
+  width: 100%;
   margin: 8px 0;
 }
 
 .srow input,
 .srow select {
+  flex: 1 1 0;
+  min-width: 0;
   width: auto;
   margin: 0;
   padding: 10px;
 }
 
 .x {
+  flex: none;
   padding: 0 8px;
   color: var(--danger-text);
   font-size: 1.4em;
