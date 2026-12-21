@@ -1,183 +1,186 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LED Matrix</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Character Light Box</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-<main class="wrap">
-  <h1>LED Matrix</h1>
+  <main class="wrap">
+    <h1>LED Matrix</h1>
 
-  <section>
-    <h2>Animations</h2>
-    <div id="btns"></div>
-    <button class="danger" onclick="setAnim(-1, this)">Off</button>
-    <div id="fadebox" hidden>
-      <p class="status">Fade time: <span id="fv"></span> s</p>
-      <input type="range" min="5" max="100" id="fs" oninput="setFade(this.value)">
-    </div>
-  </section>
+    <section>
+      <h2>Animations</h2>
+      <div id="btns"></div>
+      <button class="danger" onclick="setAnim(-1, this)">Off</button>
+      <div id="fadebox" hidden>
+        <p class="status">Fade time: <span id="fv"></span> s</p>
+        <input type="range" min="5" max="100" id="fs" oninput="setFade(this.value)">
+      </div>
+    </section>
 
-  <section>
-    <h2>Solid colour</h2>
-    <input type="color" id="col" value="#ff7800" oninput="hexColor(this.value)">
-    <div id="sw" class="swatches"></div>
-  </section>
+    <section>
+      <h2>Solid colour</h2>
+      <input type="color" id="col" value="#ff7800" oninput="hexColor(this.value)">
+      <div id="sw" class="swatches"></div>
+    </section>
 
-  <section>
-    <h2>Brightness</h2>
-    <p class="status"><span id="bv"></span>%</p>
-    <input type="range" min="1" max="100" id="br" oninput="setBright(this.value)">
-  </section>
+    <section>
+      <h2>Brightness</h2>
+      <p class="status"><span id="bv"></span>%</p>
+      <input type="range" min="1" max="100" id="br" oninput="setBright(this.value)">
+    </section>
 
-  <section>
-    <h2>Schedule</h2>
-    <label class="check"><input type="checkbox" id="sch_en" onchange="schEnable(this.checked)"> Use schedule</label>
-    <p class="status" id="sch_status"></p>
-    <div id="sch_rows"></div>
-    <button onclick="schAdd()">+ Add a time</button>
-    <button class="primary" onclick="schSave()">Save schedule</button>
-  </section>
+    <section>
+      <h2>Schedule</h2>
+      <label class="check"><input type="checkbox" id="sch_en" onchange="schEnable(this.checked)"> Use Schedule</label>
+      <p class="status" id="sch_status"></p>
+      <div id="sch_rows"></div>
+      <button onclick="schAdd()">+ Add a time</button>
+      <button class="primary" onclick="schSave()">Save schedule</button>
+    </section>
 
-  <p class="links"><a href="/settings">Settings</a></p>
-</main>
+    <p class="links"><a href="/settings">Settings</a></p>
+  </main>
 
-<script>
-const $ = id => document.getElementById(id);
+  <script>
+    const $ = id => document.getElementById(id);
 
-// ---------- animations ----------
-function fadeVis(name) { $('fadebox').hidden = name !== 'Colour Fade'; }
+    // ---------- animations ----------
+    function fadeVis(name) { $('fadebox').hidden = name !== 'Colour Fade'; }
 
-function setAnim(n, el) {
-  fetch('/set?anim=' + n);
-  document.querySelectorAll('#btns button').forEach(b => b.classList.remove('active'));
-  if (n >= 0) el.classList.add('active');
-  fadeVis(n >= 0 ? el.textContent : '');
-}
-
-async function loadAnimations() {
-  const names = await (await fetch('/animations')).json();
-  names.forEach((name, i) => {
-    const b = document.createElement('button');
-    b.textContent = name;
-    b.onclick = () => setAnim(i, b);
-    $('btns').appendChild(b);
-  });
-}
-
-// ---------- colour ----------
-function markSolid() {
-  document.querySelectorAll('#btns button').forEach(b => b.classList.toggle('active', b.textContent === 'Solid Colour'));
-  fadeVis('');
-}
-function setColor(r, g, b, w) {
-  fetch('/color?r=' + r + '&g=' + g + '&b=' + b + '&w=' + w);
-  markSolid();
-}
-let colorTimer;
-function hexColor(h) {
-  clearTimeout(colorTimer);
-  colorTimer = setTimeout(() => {
-    const n = parseInt(h.slice(1), 16);
-    setColor(n >> 16 & 255, n >> 8 & 255, n & 255, 0);
-  }, 60);
-}
-[[255, 0, 0], [255, 120, 0], [255, 220, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [160, 0, 255], [255, 0, 120], [255, 255, 255]]
-  .forEach(c => {
-    const d = document.createElement('span');
-    d.className = 'sw';
-    d.style.background = 'rgb(' + c + ')';
-    d.onclick = () => setColor(c[0], c[1], c[2], 0);
-    $('sw').appendChild(d);
-  });
-
-// ---------- brightness and fade time ----------
-let fadeTimer, brightTimer;
-function setFade(v) {
-  $('fv').textContent = (v / 10).toFixed(1);
-  clearTimeout(fadeTimer);
-  fadeTimer = setTimeout(() => fetch('/fade?ms=' + (v * 100)), 100);
-}
-function setBright(v) {
-  $('bv').textContent = v;
-  clearTimeout(brightTimer);
-  brightTimer = setTimeout(() => fetch('/brightness?v=' + Math.max(1, Math.round(v * 255 / 100))), 100);
-}
-
-// ---------- schedule ----------
-let schEvents = [], schDirty = false;
-function schRender() {
-  const box = $('sch_rows');
-  box.innerHTML = '';
-  schEvents.forEach((e, i) => {
-    const row = document.createElement('div');
-    row.className = 'srow';
-    const t = document.createElement('input');
-    t.type = 'time';
-    t.value = e.t;
-    t.onchange = () => { schEvents[i].t = t.value; schDirty = true; };
-    const s = document.createElement('select');
-    [['1', 'Turn on'], ['0', 'Turn off']].forEach(([v, label]) => {
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = label;
-      if ((e.on ? '1' : '0') === v) o.selected = true;
-      s.appendChild(o);
-    });
-    s.onchange = () => { schEvents[i].on = s.value === '1'; schDirty = true; };
-    const x = document.createElement('span');
-    x.className = 'x';
-    x.textContent = '\u2715';
-    x.onclick = () => { schEvents.splice(i, 1); schDirty = true; schRender(); };
-    row.append(t, s, x);
-    box.appendChild(row);
-  });
-}
-function schAdd() { schEvents.push({ t: '18:00', on: true }); schDirty = true; schRender(); }
-function schShow(p, full) {
-  $('sch_en').checked = p.enabled;
-  let t;
-  if (!p.synced) t = 'Waiting for the time from the internet...';
-  else {
-    t = 'Time now: ' + p.now;
-    if (!p.enabled) t += ' (schedule is off)';
-    else if (p.state === 1) t += ' - should be on';
-    else if (p.state === 0) t += ' - should be off';
-    else t += ' - add some times below';
-  }
-  $('sch_status').textContent = t;
-  if (full || !schDirty) { schEvents = p.events; schDirty = false; schRender(); }
-}
-function schLoad(full) { fetch('/schedule').then(r => r.json()).then(p => schShow(p, full)).catch(() => {}); }
-function schEnable(on) { fetch('/schedule?en=' + (on ? 1 : 0)).then(r => r.json()).then(p => schShow(p, false)); }
-function schSave() {
-  const ev = schEvents.filter(e => /^\d\d:\d\d$/.test(e.t)).map(e => e.t.replace(':', '') + ':' + (e.on ? 1 : 0)).join(',');
-  fetch('/schedule?save=1&ev=' + encodeURIComponent(ev)).then(r => r.json()).then(p => { schDirty = false; schShow(p, true); });
-}
-
-// ---------- current state from the board ----------
-function loadState() {
-  fetch('/state').then(r => r.json()).then(s => {
-    const pct = Math.max(1, Math.round(s.brightness * 100 / 255));
-    $('br').value = pct;
-    $('bv').textContent = pct;
-    if (s.color) $('col').value = s.color;
-    if (s.fade) {
-      $('fs').value = s.fade / 100;
-      $('fv').textContent = (s.fade / 1000).toFixed(1);
+    function setAnim(n, el) {
+      fetch('/set?anim=' + n);
+      document.querySelectorAll('#btns button').forEach(b => b.classList.remove('active'));
+      if (n >= 0) el.classList.add('active');
+      fadeVis(n >= 0 ? el.textContent : '');
     }
-    const b = document.querySelectorAll('#btns button');
-    b.forEach(x => x.classList.remove('active'));
-    if (s.anim >= 0 && b[s.anim]) { b[s.anim].classList.add('active'); fadeVis(b[s.anim].textContent); }
-  }).catch(() => {});
-}
 
-loadAnimations().then(loadState).catch(() => {});
-schLoad(true);
-setInterval(() => schLoad(false), 10000);
-</script>
+    async function loadAnimations() {
+      const names = await (await fetch('/animations')).json();
+      names.forEach((name, i) => {
+        const b = document.createElement('button');
+        b.textContent = name;
+        b.onclick = () => setAnim(i, b);
+        $('btns').appendChild(b);
+      });
+    }
+
+    // ---------- colour ----------
+    function markSolid() {
+      document.querySelectorAll('#btns button').forEach(b => b.classList.toggle('active', b.textContent === 'Solid Colour'));
+      fadeVis('');
+    }
+    function setColor(r, g, b, w) {
+      fetch('/color?r=' + r + '&g=' + g + '&b=' + b + '&w=' + w);
+      markSolid();
+    }
+    let colorTimer;
+    function hexColor(h) {
+      clearTimeout(colorTimer);
+      colorTimer = setTimeout(() => {
+        const n = parseInt(h.slice(1), 16);
+        setColor(n >> 16 & 255, n >> 8 & 255, n & 255, 0);
+      }, 60);
+    }
+    [[255, 0, 0], [255, 120, 0], [255, 220, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [160, 0, 255], [255, 0, 120], [255, 255, 255]]
+      .forEach(c => {
+        const d = document.createElement('span');
+        d.className = 'sw';
+        d.style.background = 'rgb(' + c + ')';
+        d.onclick = () => setColor(c[0], c[1], c[2], 0);
+        $('sw').appendChild(d);
+      });
+
+    // ---------- brightness and fade time ----------
+    let fadeTimer, brightTimer;
+    function setFade(v) {
+      $('fv').textContent = (v / 10).toFixed(1);
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(() => fetch('/fade?ms=' + (v * 100)), 100);
+    }
+    function setBright(v) {
+      $('bv').textContent = v;
+      clearTimeout(brightTimer);
+      brightTimer = setTimeout(() => fetch('/brightness?v=' + Math.max(1, Math.round(v * 255 / 100))), 100);
+    }
+
+    // ---------- schedule ----------
+    let schEvents = [], schDirty = false;
+    function schRender() {
+      const box = $('sch_rows');
+      box.innerHTML = '';
+      schEvents.forEach((e, i) => {
+        const row = document.createElement('div');
+        row.className = 'srow';
+        const t = document.createElement('input');
+        t.type = 'time';
+        t.value = e.t;
+        t.onchange = () => { schEvents[i].t = t.value; schDirty = true; };
+        const s = document.createElement('select');
+        [['1', 'Turn on'], ['0', 'Turn off']].forEach(([v, label]) => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = label;
+          if ((e.on ? '1' : '0') === v) o.selected = true;
+          s.appendChild(o);
+        });
+        s.onchange = () => { schEvents[i].on = s.value === '1'; schDirty = true; };
+        const x = document.createElement('span');
+        x.className = 'x';
+        x.textContent = '\u2715';
+        x.onclick = () => { schEvents.splice(i, 1); schDirty = true; schRender(); };
+        row.append(t, s, x);
+        box.appendChild(row);
+      });
+    }
+    function schAdd() { schEvents.push({ t: '18:00', on: true }); schDirty = true; schRender(); }
+    function schShow(p, full) {
+      $('sch_en').checked = p.enabled;
+      let t;
+      if (!p.synced) t = 'Waiting for the time from the internet...';
+      else {
+        t = 'Time now: ' + p.now;
+        if (!p.enabled) t += ' (schedule is off)';
+        else if (p.state === 1) t += ' - should be on';
+        else if (p.state === 0) t += ' - should be off';
+        else t += ' - add some times below';
+      }
+      $('sch_status').textContent = t;
+      if (full || !schDirty) { schEvents = p.events; schDirty = false; schRender(); }
+    }
+    function schLoad(full) { fetch('/schedule').then(r => r.json()).then(p => schShow(p, full)).catch(() => { }); }
+    function schEnable(on) { fetch('/schedule?en=' + (on ? 1 : 0)).then(r => r.json()).then(p => schShow(p, false)); }
+    function schSave() {
+      const ev = schEvents.filter(e => /^\d\d:\d\d$/.test(e.t)).map(e => e.t.replace(':', '') + ':' + (e.on ? 1 : 0)).join(',');
+      fetch('/schedule?save=1&ev=' + encodeURIComponent(ev)).then(r => r.json()).then(p => { schDirty = false; schShow(p, true); });
+    }
+
+    // ---------- current state from the board ----------
+    function loadState() {
+      fetch('/state').then(r => r.json()).then(s => {
+        const pct = Math.max(1, Math.round(s.brightness * 100 / 255));
+        $('br').value = pct;
+        $('bv').textContent = pct;
+        if (s.color) $('col').value = s.color;
+        if (s.fade) {
+          $('fs').value = s.fade / 100;
+          $('fv').textContent = (s.fade / 1000).toFixed(1);
+        }
+        const b = document.querySelectorAll('#btns button');
+        b.forEach(x => x.classList.remove('active'));
+        if (s.anim >= 0 && b[s.anim]) { b[s.anim].classList.add('active'); fadeVis(b[s.anim].textContent); }
+      }).catch(() => { });
+    }
+
+    loadAnimations().then(loadState).catch(() => { });
+    schLoad(true);
+    setInterval(() => schLoad(false), 10000);
+  </script>
 </body>
+
 </html>
