@@ -17,7 +17,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
 <body>
   <main class="wrap">
-    <h1>LED Matrix</h1>
+    <h1>Character Light Box</h1>
 
     <section>
       <h2>Animations</h2>
