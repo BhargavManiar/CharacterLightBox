@@ -24,7 +24,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       <div id="btns"></div>
       <button class="danger" onclick="setAnim(-1, this)">Off</button>
       <div id="fadebox" hidden>
-        <p class="status">Fade time: <span id="fv"></span> s</p>
+        <p class="status">Fade Time: <span id="fv"></span> s</p>
         <input type="range" min="5" max="100" id="fs" oninput="setFade(this.value)">
       </div>
     </section>
