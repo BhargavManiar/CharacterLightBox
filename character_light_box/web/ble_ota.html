@@ -3,70 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LED Matrix - Bluetooth setup and updates</title>
-<style>
-  :root { color-scheme: dark; }
-  body { font-family: system-ui, sans-serif; background: #111; color: #eee; max-width: 520px; margin: 0 auto; padding: 20px; }
-  h1 { font-size: 1.3em; }
-  h2 { font-size: 1.1em; margin-top: 30px; }
-  label { display: block; margin: 14px 0 6px; }
-  input[type=password], input[type=text], input[type=file], select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #1c1c1c; color: #eee; }
-  button { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.1em; border: 0; border-radius: 10px; background: #0a84ff; color: #fff; }
-  button:disabled { background: #333; color: #888; }
-  progress { width: 100%; height: 18px; margin-top: 18px; }
-  pre { background: #1c1c1c; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 4em; font-size: .9em; }
-  small { color: #999; }
-  dialog { background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 14px; padding: 20px; width: calc(100% - 40px); max-width: 360px; }
-  dialog::backdrop { background: rgba(0, 0, 0, .65); }
-  dialog h3 { margin: 0 0 8px; font-size: 1.15em; }
-  dialog p { margin: 0 0 12px; color: #aaa; font-size: .92em; }
-  .row { display: flex; gap: 10px; }
-  .row button { margin-top: 14px; }
-  button.secondary { background: #333; }
-</style>
+<title>LED Matrix - Bluetooth</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>LED Matrix - Bluetooth setup and updates</h1>
-<small>Works in Chrome or Edge (desktop, Android). On iPhone/iPad use the Bluefy browser.
-Open this file directly, or serve it with <code>python3 -m http.server</code> and visit
-<code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page.</small>
+<main class="wrap">
+  <h1>Bluetooth setup and updates</h1>
+  <p class="muted">Works in Chrome or Edge (desktop, Android). On iPhone/iPad use the Bluefy browser.
+    Open this file directly, or serve this folder with <code>python3 -m http.server</code> and visit
+    <code>http://localhost:8000/ble_ota.html</code>. Web Bluetooth needs a secure page. Keep <code>style.css</code> next to this file.</p>
 
-<h2>Set up Wi-Fi</h2>
-<small>Sends your Wi-Fi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
-The board tests the connection first and only saves it if it works.
-You'll be asked for the admin password when you send.</small>
-<button id="wifiScan">Connect to Bluetooth and Scan for Networks</button>
-<label for="ssid">Network</label>
-<select id="ssid"><option value="__other__">Other network (type the name below)</option></select>
-<input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off" style="margin-top:8px">
-<label for="wpw">Wi-Fi Password</label>
-<input type="password" id="wpw" autocomplete="off">
-<button id="wifiSend">Send Wi-Fi Credentials to the board</button>
+  <section>
+    <h2>1. Set up WiFi</h2>
+    <p class="muted">Sends your WiFi name and password to the board over Bluetooth, encrypted with a key made from the admin password.
+      The board tests the connection first and only saves it if it works. You'll be asked for the admin password when you send.</p>
+    <button class="primary" id="wifiScan">Connect and scan for networks</button>
+    <label for="ssid">Network</label>
+    <select id="ssid"><option value="__other__">Other network (type the name below)</option></select>
+    <input type="text" id="ssid2" placeholder="Network name" autocapitalize="none" autocorrect="off">
+    <label for="wpw">WiFi password (leave blank for an open network)</label>
+    <input type="password" id="wpw" autocomplete="off">
+    <button class="primary" id="wifiSend">Send WiFi to the board</button>
+  </section>
 
-<h2>Change Admin Password</h2>
-<small>Changes the password for the Settings page, firmware updates (WiFi and Bluetooth), the setup network and this page.
-8 to 63 characters. You'll be asked for the <b>current</b> password in a pop-up.</small>
-<label for="np1">New password</label>
-<input type="password" id="np1" autocomplete="off">
-<label for="np2">Repeat new password</label>
-<input type="password" id="np2" autocomplete="off">
-<button id="pwChange">Change admin password</button>
+  <section>
+    <h2>2. Change the admin password</h2>
+    <p class="muted">Changes the password for the Settings page, firmware updates (WiFi and Bluetooth), the setup network and this page.
+      8 to 63 characters. You'll be asked for the <b>current</b> password in a pop-up.</p>
+    <label for="np1">New password</label>
+    <input type="password" id="np1" autocomplete="off">
+    <label for="np2">Repeat new password</label>
+    <input type="password" id="np2" autocomplete="off">
+    <button class="primary" id="pwChange">Change admin password</button>
+  </section>
 
-<h2>Update Firmware</h2>
-<label for="file">Firmware file (character_light_box.ino.bin)</label>
-<input type="file" id="file" accept=".bin">
+  <section>
+    <h2>3. Update firmware</h2>
+    <label for="file">Firmware file (.bin from "Export compiled binary", not the bootloader/merged ones)</label>
+    <input type="file" id="file" accept=".bin">
+    <button class="primary" id="go">Connect and update</button>
+    <progress id="bar" max="100" value="0"></progress>
+  </section>
 
-<button id="go">Connect and Update</button>
-<progress id="bar" max="100" value="0"></progress>
-<pre id="log"></pre>
+  <pre class="log" id="log"></pre>
+</main>
 
 <dialog id="pwDialog">
   <h3>Admin password</h3>
   <p>The password from the Settings page, or the default from secrets.h if you never changed it.</p>
   <input type="password" id="pwInput" autocomplete="off" placeholder="Admin password">
   <div class="row">
-    <button type="button" id="pwCancel" class="secondary">Cancel</button>
-    <button type="button" id="pwOk">OK</button>
+    <button type="button" id="pwCancel">Cancel</button>
+    <button type="button" class="primary" id="pwOk">OK</button>
   </div>
 </dialog>
 
@@ -86,7 +75,7 @@ const STATUS = {
   0xE4: 'Size mismatch: the transfer was incomplete',
   0xE5: 'Device is busy with another update',
   0xE6: 'Device rejected the request',
-  0xE8: 'The board could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the board',
+  0xE8: 'The board could not join that WiFi network. Check the WiFi password, and that the network is 2.4 GHz and in range of the board',
   0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
 };
 
@@ -317,12 +306,12 @@ async function wifiConnect() {
 }
 
 function ssidChanged() {
-  $('ssid2').style.display = $('ssid').value === '__other__' ? 'block' : 'none';
+  $('ssid2').hidden = $('ssid').value !== '__other__';
 }
 
 async function wifiScan() {
   const s = await wifiConnect();
-  log('Scanning for Wi-Fi networks near the board (a few seconds)...');
+  log('Scanning for WiFi networks near the board (a few seconds)...');
   const nets = [];
   const done = new Promise((resolve, reject) => {
     const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the scan to finish')); }, 25000);
@@ -352,7 +341,7 @@ async function wifiScan() {
   sel.appendChild(other);
   if (nets.length) sel.value = nets[0].ssid;
   ssidChanged();
-  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send Wi-Fi credentials".`
+  log(nets.length ? `Found ${nets.length} network${nets.length === 1 ? '' : 's'}. Pick yours, enter its password and press "Send WiFi".`
                   : 'No networks found. Type the name of yours below.');
 }
 
@@ -362,7 +351,7 @@ async function wifiSend() {
   const enc = new TextEncoder();
   const ssidB = enc.encode(ssid), pwB = enc.encode(wpw);
   if (ssidB.length < 1 || ssidB.length > 32) throw new Error('Choose or type a network name (1 to 32 characters)');
-  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A Wi-Fi password must be 8 to 63 characters (or blank for an open network)');
+  if (pwB.length !== 0 && (pwB.length < 8 || pwB.length > 63)) throw new Error('A WiFi password must be 8 to 63 characters (or blank for an open network)');
 
   const adminPw = await askPassword();
   if (!adminPw) { log('Cancelled: the admin password is needed.'); return false; }
@@ -373,7 +362,7 @@ async function wifiSend() {
   if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
 
   const plain = concat(new Uint8Array([ssidB.length]), ssidB, new Uint8Array([pwB.length]), pwB);
-  const sealed = await sealForBoard(adminPw, 'character-light-box-wifi', nonce, plain);
+  const sealed = await sealForBoard(adminPw, 'ledmatrix-wifi', nonce, plain);
 
   log(`Sending the login for "${ssid}"; the board will test it (up to 15 s)...`);
   const result = new Promise((resolve, reject) => {
@@ -434,10 +423,8 @@ async function passwordChange() {
 function guarded(button, fn) {
   button.onclick = async () => {
     button.disabled = true;
-    let outcome = 'ok';
-    try { if ((await fn()) === false) outcome = null; } catch (e) { log(`ERROR: ${e.message || e}`); outcome = 'err'; }
+    try { await fn(); } catch (e) { log(`ERROR: ${e.message || e}`); }
     finally { button.disabled = false; }
-    if (outcome) flash(button, outcome);
   };
 }
 guarded($('wifiScan'), wifiScan);
@@ -450,16 +437,13 @@ $('go').onclick = async () => {
   $('go').disabled = true;
   $('bar').value = 0;
   logEl.textContent = '';
-  let outcome = 'ok';
   try {
-    if ((await update()) === false) outcome = null;       // false = cancelled at the password pop-up
+    await update();
   } catch (e) {
     log(`ERROR while ${stage}: ` + (e.message || e));
-    outcome = 'err';
   } finally {
     $('go').disabled = false;
   }
-  if (outcome) flash($('go'), outcome);
 };
 </script>
 </body>
