@@ -22,13 +22,15 @@
 				"ms-vscode.vscode-serial-monitor",
 				"ms-vscode.cpptools",
 				"vscode-arduino.vscode-arduino-community",
-				"DavidAnson.vscode-markdownlint"
+				"DavidAnson.vscode-markdownlint",
+        		"george-alisson.html-preview-vscode"
 			],
 			"settings": {
 				"arduino.path": "/usr/local/bin/",
 				"arduino.commandPath": "arduino-cli",
 				"arduino.useArduinoCli": true,
-				"arduino.useLocalArduinoCliConfigFile": true
+				"arduino.useLocalArduinoCliConfigFile": true,
+				"terminal.integrated.enablePersistentSessions": true
 			}
     	}
 	},
