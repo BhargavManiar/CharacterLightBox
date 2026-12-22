@@ -26,6 +26,10 @@ EMBEDDED = [
     ("WEB_STYLE_CSS", "style.css"),
     ("WEB_FAVICON_SVG", "favicon.svg"),
 ]
+BINARY_EMBEDDED = [
+    ("WEB_FAVICON_PNG", "favicon.png"),
+    ("WEB_FAVICON_ICO", "favicon.ico"),
+]
 # Pages checked for style consistency (ble_ota.html is opened from a computer, not served by the board).
 PAGES = ["index.html", "settings.html", "ble_ota.html"]
 
@@ -88,6 +92,12 @@ def generate():
         header.append(f"extern const char {cname}[] PROGMEM;   // web/{filename}")
         source.append(f'\nconst char {cname}[] PROGMEM = R"{d}({text}){d}";')
         sizes.append((filename, len(text.encode("utf-8"))))
+    for cname, filename in BINARY_EMBEDDED:
+        data = (WEB / filename).read_bytes()
+        encoded = "".join(f"\\{byte:03o}" for byte in data)
+        header.append(f"extern const char {cname}[{len(data) + 1}] PROGMEM;   // web/{filename}")
+        source.append(f'\nconst char {cname}[] PROGMEM = "{encoded}";')
+        sizes.append((filename, len(data)))
     return "\n".join(header) + "\n", "\n".join(source) + "\n", sizes
 
 
@@ -96,7 +106,7 @@ def main():
     ap.add_argument("--check", action="store_true", help="do not write anything, just report whether the generated files are current")
     args = ap.parse_args()
 
-    for _, filename in EMBEDDED:
+    for _, filename in EMBEDDED + BINARY_EMBEDDED:
         if not (WEB / filename).is_file():
             sys.exit(f"missing web/{filename}")
     for p in lint():

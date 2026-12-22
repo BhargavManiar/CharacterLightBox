@@ -48,6 +48,18 @@ h1 {
   font-size: 1.4em;
 }
 
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-title img {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
 h2 {
   margin: 30px 0 10px;
   font-size: 1.1em;

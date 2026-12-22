@@ -18,6 +18,14 @@ static void sendAsset(const char* contentType, const char* data, int maxAgeSecon
 void handleRoot()    { server.send_P(200, "text/html", WEB_INDEX_HTML); }
 void handleStyle()   { sendAsset("text/css", WEB_STYLE_CSS, 300); }
 void handleFavicon() { sendAsset("image/svg+xml", WEB_FAVICON_SVG, 3600); }
+void handleFaviconPng() {
+  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  server.send_P(200, "image/png", WEB_FAVICON_PNG, sizeof(WEB_FAVICON_PNG) - 1);
+}
+void handleFaviconIco() {
+  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  server.send_P(200, "image/x-icon", WEB_FAVICON_ICO, sizeof(WEB_FAVICON_ICO) - 1);
+}
 
 // The page builds its animation buttons from this list, so index.html stays a plain static file.
 void handleAnimations() {
@@ -128,6 +136,8 @@ void webRegisterRoutes() {
   server.on("/", handleRoot);
   server.on("/style.css", handleStyle);
   server.on("/favicon.svg", handleFavicon);
+  server.on("/favicon.png", handleFaviconPng);
+  server.on("/favicon.ico", handleFaviconIco);
   server.on("/animations", handleAnimations);
   server.on("/set", handleSet);
   server.on("/brightness", handleBrightness);

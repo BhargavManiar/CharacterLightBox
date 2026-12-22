@@ -9,3 +9,5 @@ extern const char WEB_INDEX_HTML[] PROGMEM;   // web/index.html
 extern const char WEB_SETTINGS_HTML[] PROGMEM;   // web/settings.html
 extern const char WEB_STYLE_CSS[] PROGMEM;   // web/style.css
 extern const char WEB_FAVICON_SVG[] PROGMEM;   // web/favicon.svg
+extern const char WEB_FAVICON_PNG[1501] PROGMEM;   // web/favicon.png
+extern const char WEB_FAVICON_ICO[5431] PROGMEM;   // web/favicon.ico
