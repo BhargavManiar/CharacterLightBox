@@ -9,6 +9,7 @@ web/index.html and web/settings.html straight in a browser to look at the layout
 
 The script also checks that every page uses the shared style.css (no private <style> blocks)
 and that every CSS class used by a page is defined there, which keeps the pages consistent.
+The icons favicon.ico and apple-touch-icon.png are drawn from favicon.svg by tools/make_icons.py.
 Needs Python 3.8+, nothing else.
 """
 import argparse
@@ -21,16 +22,12 @@ WEB = ROOT / "web"
 
 # C++ name, file in web/. These are what the board serves.
 EMBEDDED = [
-    ("WEB_INDEX_HTML", "index.html"),
-    ("WEB_SETTINGS_HTML", "settings.html"),
-    ("WEB_STYLE_CSS", "style.css"),
-    ("WEB_FAVICON_SVG", "favicon.svg"),
-]
-BINARY_EMBEDDED = [
-    ("WEB_FAVICON_PNG", "favicon.png"),
-    ("WEB_FAVICON32_PNG", "favicon32.png"),
-    ("WEB_FAVICON_ICO", "favicon.ico"),
-    ("WEB_APPLE_TOUCH_ICON_PNG", "apple-touch-icon.png"),
+    ("WEB_INDEX_HTML", "index.html", "text"),
+    ("WEB_SETTINGS_HTML", "settings.html", "text"),
+    ("WEB_STYLE_CSS", "style.css", "text"),
+    ("WEB_FAVICON_SVG", "favicon.svg", "text"),
+    ("WEB_FAVICON_ICO", "favicon.ico", "binary"),            # made by tools/make_icons.py (Safari needs it)
+    ("WEB_APPLE_ICON_PNG", "apple-touch-icon.png", "binary"),
 ]
 # Pages checked for style consistency (ble_ota.html is opened from a computer, not served by the board).
 PAGES = ["index.html", "settings.html", "ble_ota.html"]
@@ -63,12 +60,11 @@ def lint():
             problems.append(f"{page}: does not link the shared style.css")
         if "<style" in html:
             problems.append(f"{page}: has its own <style> block, move the rules into style.css")
-        if 'href="favicon.ico"' not in html:
-            problems.append(f"{page}: does not link favicon.ico")
-        if 'href="favicon32.png"' not in html:
-            problems.append(f"{page}: does not link favicon32.png")
-        if 'href="apple-touch-icon.png"' not in html:
-            problems.append(f"{page}: does not link apple-touch-icon.png")
+        for needed in ('<link rel="icon" href="favicon.ico" sizes="32x32">',
+                       '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+                       '<link rel="apple-touch-icon" href="apple-touch-icon.png">'):
+            if needed not in html:
+                problems.append(f"{page}: missing {needed}")
         used = set()
         for attr in re.findall(r'class="([^"]*)"', html):
             used.update(attr.split())
@@ -78,6 +74,24 @@ def lint():
             if cls not in defined:
                 problems.append(f"{page}: uses class '{cls}' which style.css does not define")
     return problems
+
+
+def read_binary(name):
+    data = (WEB / name).read_bytes()
+    if name.endswith(".png"):
+        # keep only the chunks a decoder needs; outside tools sometimes add large metadata chunks
+        kept, pos = [data[:8]], 8
+        while pos < len(data):
+            length = int.from_bytes(data[pos:pos + 4], "big")
+            kind = data[pos + 4:pos + 8]
+            if kind in (b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND"):
+                kept.append(data[pos:pos + 12 + length])
+            pos += 12 + length
+        cleaned = b"".join(kept)
+        if len(cleaned) != len(data):
+            print(f"note: web/{name} had extra metadata ({len(data) - len(cleaned)} bytes); left out of the embedded copy")
+        data = cleaned
+    return data
 
 
 def delimiter(text):
@@ -92,18 +106,19 @@ def generate():
     header = [HEADER_NOTE, "#pragma once\n", "#include <Arduino.h>\n"]
     source = [HEADER_NOTE, '#include "web_pages.h"\n']
     sizes = []
-    for cname, filename in EMBEDDED:
-        text = read(filename)
-        d = delimiter(text)
-        header.append(f"extern const char {cname}[] PROGMEM;   // web/{filename}")
-        source.append(f'\nconst char {cname}[] PROGMEM = R"{d}({text}){d}";')
-        sizes.append((filename, len(text.encode("utf-8"))))
-    for cname, filename in BINARY_EMBEDDED:
-        data = (WEB / filename).read_bytes()
-        encoded = "".join(f"\\{byte:03o}" for byte in data)
-        header.append(f"extern const char {cname}[{len(data) + 1}] PROGMEM;   // web/{filename}")
-        source.append(f'\nconst char {cname}[] PROGMEM = "{encoded}";')
-        sizes.append((filename, len(data)))
+    for cname, filename, kind in EMBEDDED:
+        if kind == "text":
+            text = read(filename)
+            d = delimiter(text)
+            header.append(f"extern const char {cname}[] PROGMEM;   // web/{filename}")
+            source.append(f'\nconst char {cname}[] PROGMEM = R"{d}({text}){d}";')
+            sizes.append((filename, len(text.encode("utf-8"))))
+        else:
+            data = read_binary(filename)
+            header.append(f"extern const uint8_t {cname}[] PROGMEM;   // web/{filename}\nextern const size_t {cname}_LEN;")
+            lines = ",\n".join("  " + ", ".join(f"0x{b:02x}" for b in data[i:i + 16]) for i in range(0, len(data), 16))
+            source.append(f"\nconst uint8_t {cname}[] PROGMEM = {{\n{lines}\n}};\nconst size_t {cname}_LEN = sizeof({cname});")
+            sizes.append((filename, len(data)))
     return "\n".join(header) + "\n", "\n".join(source) + "\n", sizes
 
 
@@ -112,9 +127,9 @@ def main():
     ap.add_argument("--check", action="store_true", help="do not write anything, just report whether the generated files are current")
     args = ap.parse_args()
 
-    for _, filename in EMBEDDED + BINARY_EMBEDDED:
+    for _, filename, _kind in EMBEDDED:
         if not (WEB / filename).is_file():
-            sys.exit(f"missing web/{filename}")
+            sys.exit(f"missing web/{filename}" + ("  (run: python3 tools/make_icons.py)" if filename.endswith((".ico", ".png")) else ""))
     for p in lint():
         print("warning:", p)
 
