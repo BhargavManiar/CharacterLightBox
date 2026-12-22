@@ -245,7 +245,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       <p class="status" id="fmsg"></p>
     </section>
 
-    <p class="links"><a href="">Back</a></p>
+    <p class="links"><a href="/">Back</a></p>
   </main>
 
   <script>
