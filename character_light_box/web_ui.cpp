@@ -18,22 +18,15 @@ static void sendAsset(const char* contentType, const char* data, int maxAgeSecon
 void handleRoot()    { server.send_P(200, "text/html", WEB_INDEX_HTML); }
 void handleStyle()   { sendAsset("text/css", WEB_STYLE_CSS, 300); }
 void handleFavicon() { sendAsset("image/svg+xml", WEB_FAVICON_SVG, 3600); }
-void handleFaviconPng() {
-  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  server.send_P(200, "image/png", WEB_FAVICON_PNG, sizeof(WEB_FAVICON_PNG) - 1);
+
+// Safari does not show SVG icons, so it gets an ICO (also what browsers ask for at /favicon.ico)
+// and a PNG for the iPhone/iPad home screen.
+static void sendBinary(const char* contentType, const uint8_t* data, size_t length, int maxAgeSeconds) {
+  server.sendHeader("Cache-Control", String("max-age=") + maxAgeSeconds);
+  server.send_P(200, contentType, (PGM_P)data, length);
 }
-void handleFavicon32Png() {
-  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  server.send_P(200, "image/png", WEB_FAVICON32_PNG, sizeof(WEB_FAVICON32_PNG) - 1);
-}
-void handleAppleTouchIcon() {
-  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  server.send_P(200, "image/png", WEB_APPLE_TOUCH_ICON_PNG, sizeof(WEB_APPLE_TOUCH_ICON_PNG) - 1);
-}
-void handleFaviconIco() {
-  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  server.send_P(200, "image/x-icon", WEB_FAVICON_ICO, sizeof(WEB_FAVICON_ICO) - 1);
-}
+void handleFaviconIco() { sendBinary("image/x-icon", WEB_FAVICON_ICO, WEB_FAVICON_ICO_LEN, 3600); }
+void handleAppleIcon()  { sendBinary("image/png", WEB_APPLE_ICON_PNG, WEB_APPLE_ICON_PNG_LEN, 3600); }
 
 // The page builds its animation buttons from this list, so index.html stays a plain static file.
 void handleAnimations() {
@@ -144,10 +137,9 @@ void webRegisterRoutes() {
   server.on("/", handleRoot);
   server.on("/style.css", handleStyle);
   server.on("/favicon.svg", handleFavicon);
-  server.on("/favicon.png", handleFaviconPng);
-  server.on("/favicon32.png", handleFavicon32Png);
   server.on("/favicon.ico", handleFaviconIco);
-  server.on("/apple-touch-icon.png", handleAppleTouchIcon);
+  server.on("/apple-touch-icon.png", handleAppleIcon);
+  server.on("/apple-touch-icon-precomposed.png", handleAppleIcon);
   server.on("/animations", handleAnimations);
   server.on("/set", handleSet);
   server.on("/brightness", handleBrightness);
