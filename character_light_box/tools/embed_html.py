@@ -28,6 +28,7 @@ EMBEDDED = [
 ]
 BINARY_EMBEDDED = [
     ("WEB_FAVICON_PNG", "favicon.png"),
+    ("WEB_FAVICON32_PNG", "favicon32.png"),
     ("WEB_FAVICON_ICO", "favicon.ico"),
 ]
 # Pages checked for style consistency (ble_ota.html is opened from a computer, not served by the board).
@@ -61,8 +62,10 @@ def lint():
             problems.append(f"{page}: does not link the shared style.css")
         if "<style" in html:
             problems.append(f"{page}: has its own <style> block, move the rules into style.css")
-        if 'href="favicon.svg"' not in html:
-            problems.append(f"{page}: does not link favicon.svg")
+        if 'href="favicon.ico"' not in html:
+            problems.append(f"{page}: does not link favicon.ico")
+        if 'href="favicon32.png"' not in html:
+            problems.append(f"{page}: does not link favicon32.png")
         used = set()
         for attr in re.findall(r'class="([^"]*)"', html):
             used.update(attr.split())
