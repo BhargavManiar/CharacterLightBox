@@ -11,7 +11,9 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Character Light Box</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -152,8 +154,8 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       else {
         t = 'Time: ' + p.now;
         if (!p.enabled) t += ' (schedule is off)';
-        else if (p.state === 1) t += ' - Should be on';
-        else if (p.state === 0) t += ' - Should be off';
+        else if (p.state === 1) t += ' - Character Light Box should be on, unless manually turned off';
+        else if (p.state === 0) t += ' - Character Light Box should be off, unless manually turned on';
         else t += ' - add some times below';
       }
       $('sch_status').textContent = t;
@@ -198,7 +200,9 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 
