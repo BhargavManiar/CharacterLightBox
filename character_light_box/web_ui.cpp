@@ -26,6 +26,10 @@ void handleFavicon32Png() {
   server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   server.send_P(200, "image/png", WEB_FAVICON32_PNG, sizeof(WEB_FAVICON32_PNG) - 1);
 }
+void handleAppleTouchIcon() {
+  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  server.send_P(200, "image/png", WEB_APPLE_TOUCH_ICON_PNG, sizeof(WEB_APPLE_TOUCH_ICON_PNG) - 1);
+}
 void handleFaviconIco() {
   server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   server.send_P(200, "image/x-icon", WEB_FAVICON_ICO, sizeof(WEB_FAVICON_ICO) - 1);
@@ -143,6 +147,7 @@ void webRegisterRoutes() {
   server.on("/favicon.png", handleFaviconPng);
   server.on("/favicon32.png", handleFavicon32Png);
   server.on("/favicon.ico", handleFaviconIco);
+  server.on("/apple-touch-icon.png", handleAppleTouchIcon);
   server.on("/animations", handleAnimations);
   server.on("/set", handleSet);
   server.on("/brightness", handleBrightness);

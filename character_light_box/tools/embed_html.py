@@ -30,6 +30,7 @@ BINARY_EMBEDDED = [
     ("WEB_FAVICON_PNG", "favicon.png"),
     ("WEB_FAVICON32_PNG", "favicon32.png"),
     ("WEB_FAVICON_ICO", "favicon.ico"),
+    ("WEB_APPLE_TOUCH_ICON_PNG", "apple-touch-icon.png"),
 ]
 # Pages checked for style consistency (ble_ota.html is opened from a computer, not served by the board).
 PAGES = ["index.html", "settings.html", "ble_ota.html"]
@@ -66,6 +67,8 @@ def lint():
             problems.append(f"{page}: does not link favicon.ico")
         if 'href="favicon32.png"' not in html:
             problems.append(f"{page}: does not link favicon32.png")
+        if 'href="apple-touch-icon.png"' not in html:
+            problems.append(f"{page}: does not link apple-touch-icon.png")
         used = set()
         for attr in re.findall(r'class="([^"]*)"', html):
             used.update(attr.split())

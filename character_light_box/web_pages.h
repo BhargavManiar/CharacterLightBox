@@ -12,3 +12,4 @@ extern const char WEB_FAVICON_SVG[] PROGMEM;   // web/favicon.svg
 extern const char WEB_FAVICON_PNG[1501] PROGMEM;   // web/favicon.png
 extern const char WEB_FAVICON32_PNG[2926] PROGMEM;   // web/favicon32.png
 extern const char WEB_FAVICON_ICO[5431] PROGMEM;   // web/favicon.ico
+extern const char WEB_APPLE_TOUCH_ICON_PNG[2994] PROGMEM;   // web/apple-touch-icon.png
