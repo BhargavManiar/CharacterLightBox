@@ -154,8 +154,8 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       else {
         t = 'Time: ' + p.now;
         if (!p.enabled) t += ' (schedule is off)';
-        else if (p.state === 1) t += ' - Should be on';
-        else if (p.state === 0) t += ' - Should be off';
+        else if (p.state === 1) t += ' - Character Light Box should be on, unless manually turned off.';
+        else if (p.state === 0) t += ' - Character Light Box should be off, unless manually turned on.';
         else t += ' - add some times below';
       }
       $('sch_status').textContent = t;
