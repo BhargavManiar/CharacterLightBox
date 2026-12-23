@@ -20,7 +20,7 @@ void handleStyle()   { sendAsset("text/css", WEB_STYLE_CSS, 300); }
 void handleManifest() { sendAsset("application/manifest+json", WEB_APP_MANIFEST, 3600); }
 void handleFavicon() { sendAsset("image/svg+xml", WEB_FAVICON_SVG, 3600); }
 
-// Safari does not show SVG icons, so it gets an ICO (also what browsers ask for at /favicon.ico)
+// Older Safari versions do not show SVG icons, in that case ICO is used.
 // and a PNG for the iPhone/iPad home screen.
 static void sendBinary(const char* contentType, const uint8_t* data, size_t length, int maxAgeSeconds) {
   server.sendHeader("Cache-Control", String("max-age=") + maxAgeSeconds);
