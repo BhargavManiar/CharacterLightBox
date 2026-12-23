@@ -24,6 +24,7 @@ WEB = ROOT / "web"
 EMBEDDED = [
     ("WEB_INDEX_HTML", "index.html", "text"),
     ("WEB_SETTINGS_HTML", "settings.html", "text"),
+    ("WEB_APP_MANIFEST", "app.webmanifest", "text"),
     ("WEB_STYLE_CSS", "style.css", "text"),
     ("WEB_FAVICON_SVG", "favicon.svg", "text"),
     ("WEB_FAVICON_ICO", "favicon.ico", "binary"),            # made by tools/make_icons.py (Safari needs it)
@@ -62,7 +63,8 @@ def lint():
             problems.append(f"{page}: has its own <style> block, move the rules into style.css")
         for needed in ('<link rel="icon" href="favicon.ico" sizes="32x32">',
                        '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
-                       '<link rel="apple-touch-icon" href="apple-touch-icon.png">'):
+                       '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+                       '<link rel="manifest" href="/app.webmanifest">'):
             if needed not in html:
                 problems.append(f"{page}: missing {needed}")
         used = set()

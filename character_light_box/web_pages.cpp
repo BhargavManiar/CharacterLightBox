@@ -9,11 +9,15 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Light Box">
   <title>Character Light Box</title>
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="/app.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -214,11 +218,15 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Light Box">
   <title>Settings</title>
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="/app.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -380,6 +388,31 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
 </html>)WEB0";
 
+const char WEB_APP_MANIFEST[] PROGMEM = R"WEB0({
+  "name": "Character Light Box",
+  "short_name": "Light Box",
+  "description": "Control a Character Light Box and its schedule.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
+)WEB0";
+
 const char WEB_STYLE_CSS[] PROGMEM = R"WEB0(/* Shared by index.html, settings.html and ble_ota.html.
    Change a colour or spacing here and every page follows. */
 
@@ -412,6 +445,7 @@ const char WEB_STYLE_CSS[] PROGMEM = R"WEB0(/* Shared by index.html, settings.ht
 body {
   margin: 0;
   margin-top: 20px;
+  margin-bottom: 40px;
   padding: 20px;
   background: var(--bg);
   color: var(--text);
