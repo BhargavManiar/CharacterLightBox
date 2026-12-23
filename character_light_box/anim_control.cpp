@@ -31,7 +31,7 @@ void animTask(void*) {
       vTaskDelay(pdMS_TO_TICKS(50));
       continue;
     }
-    if (setupMode) {                // WiFi setup network open: show the blue pulse instead of any animation
+    if (setupMode) {                // Wi-Fi setup network open: show the blue pulse instead of any animation
       animSetupIndicator();
       continue;
     }

@@ -1,9 +1,9 @@
 // ESP32-C3 LED matrix controller with web UI and OTA updates.
 //
-//   secrets.h       default WiFi, hostname and admin password (edit this first)
-//   credentials.*   saved WiFi login and admin password (changeable from the web page)
-//   wifi_setup.*    WiFi connection + the setup network for first-time WiFi setup
-//   settings_ui.*   Settings page: choose WiFi, change the admin password
+//   secrets.h       default Wi-Fi, hostname and admin password (edit this first)
+//   credentials.*   saved Wi-Fi login and admin password (changeable from the web page)
+//   wifi_setup.*    Wi-Fi connection + the setup network for first-time Wi-Fi setup
+//   settings_ui.*   Settings page: choose Wi-Fi, change the admin password
 //   config.h        pin, pixel type, matrix size and layout
 //   matrix.*        LED strip + colour/drawing helpers
 //   anim_control.*  shared animation state and the animation task
@@ -34,7 +34,7 @@ void setup() {
   credentialsBegin();       // saved admin password
   loadSavedSettings();      // last animation, brightness, colour and fade time, remembered across reboots
 
-  if (!networkConnect()) {  // no WiFi saved, or it didn't work: open the setup network
+  if (!networkConnect()) {  // no Wi-Fi saved, or it didn't work: open the setup network
     networkStartSetupMode();
   }
 

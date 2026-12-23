@@ -1,8 +1,8 @@
 #pragma once
-// WiFi connection and the setup network (access point + captive portal).
+// Wi-Fi connection and the setup network (access point + captive portal).
 #include <Arduino.h>
 
-bool   networkConnect();            // try the saved/default WiFi for a while. false = not connected
+bool   networkConnect();            // try the saved/default Wi-Fi for a while. false = not connected
 void   networkStartSetupMode();     // open the "<hostname>-setup" network with a setup page
 void   networkLoop();               // call from loop(): reconnects, serves the portal, leaves setup mode when online
 bool   networkInSetupMode();

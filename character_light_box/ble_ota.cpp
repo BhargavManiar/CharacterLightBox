@@ -30,7 +30,7 @@
 //        duplicates, and answers a gap with RESEND so the client goes back and sends it again.
 //        WIFI   = 0x04, AES-256-GCM(ciphertext + 16-byte tag) of [ssidLen][ssid][pwLen][pw]
 //                 key = PBKDF2-HMAC-SHA256(admin password, "character-light-box-wifi" + nonce, 5000 iterations), IV = nonce[0..11]
-//                 the board tests the WiFi login, saves it only if it works, then restarts
+//                 the board tests the Wi-Fi login, saves it only if it works, then restarts
 //        SCAN   = 0x05 : the board replies with SCAN_ITEM notifications, then SCAN_DONE
 //        PASSWORD = 0x06, AES-256-GCM(ciphertext + tag) of [newLen][new password], same scheme but the key salt is
 //                 "ledmatrix-pass" + nonce and the key comes from the CURRENT admin password (so decrypting proves it)
@@ -197,7 +197,7 @@ static void abortQuietly() {
 static void handleStart(const Item* it) {
   DBG("BLE OTA: START received (%u bytes, MTU %u)\n", it->len, (unsigned)peerMtu);
   if (it->len != 41) { notifyStatus(ST_BAD_REQUEST); return; }
-  if (otaActive)     { notifyStatus(ST_BUSY); return; }          // WiFi update running, or already started
+  if (otaActive)     { notifyStatus(ST_BUSY); return; }          // Wi-Fi update running, or already started
   if (!nonceValid)   { notifyStatus(ST_BAD_AUTH); return; }
   nonceValid = false;                                              // each nonce works once
   if (!authOk(it->data + 1, it->data + 5, it->data + 9)) {
@@ -294,7 +294,7 @@ static void handleEnd() {
   finishUpdate();
 }
 
-// ---------- WiFi setup over Bluetooth ----------
+// ---------- Wi-Fi setup over Bluetooth ----------
 #define WIFI_PBKDF2_ITER 5000
 
 static bool pbkdf2Sha256(const char* pw, size_t pwLen, const uint8_t* salt, size_t saltLen, uint32_t iterations, uint8_t out[32]) {

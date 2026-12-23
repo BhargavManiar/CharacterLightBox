@@ -1,5 +1,5 @@
 #pragma once
-// WiFi login and admin password. Values saved from the web page live in flash and win over secrets.h.
+// Wi-Fi login and admin password. Values saved from the web page live in flash and win over secrets.h.
 #include <Arduino.h>
 
 const int ADMIN_PASSWORD_MIN = 8;

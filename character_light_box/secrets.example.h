@@ -1,8 +1,8 @@
 #pragma once
 // Private settings. Keep this file out of version control and don't share it.
 
-// WiFi network the ESP32-C3 joins (must be 2.4 GHz). OPTIONAL: leave both "" and the board
-// creates its own "<hostname>-setup" network the first time, where you pick your WiFi from a web page.
+// Wi-Fi network the ESP32-C3 joins (must be 2.4 GHz). OPTIONAL: leave both "" and the board
+// creates its own "<hostname>-setup" network the first time, where you pick your Wi-Fi from a web page.
 // A network saved from that page always takes priority over these two.
 #define WIFI_SSID      ""
 #define WIFI_PASSWORD  ""
