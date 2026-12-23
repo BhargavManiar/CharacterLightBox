@@ -17,7 +17,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body ontouchstart="">
   <main class="wrap">
     <h1 class="page-title">Character Light Box<img src="/favicon.svg" alt=""></h1>
 
@@ -189,6 +189,22 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
     schLoad(true);
     setInterval(() => schLoad(false), 10000);
   </script>
+  <script>
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', event => {
+      if (reducedMotion.matches || !(event.target instanceof Element)) return;
+      const button = event.target.closest('button:not(:disabled)');
+      if (!button) return;
+      button.classList.remove('click-feedback');
+      void button.offsetWidth;
+      button.classList.add('click-feedback');
+    });
+    document.addEventListener('animationend', event => {
+      if (event.animationName === 'button-click-feedback' && event.target instanceof Element) {
+        event.target.classList.remove('click-feedback');
+      }
+    });
+  </script>
 </body>
 
 </html>)WEB0";
@@ -206,7 +222,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body ontouchstart="">
   <main class="wrap">
     <h1>Settings</h1>
     <p class="status" id="net"></p>
@@ -344,6 +360,22 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
     netinfo();
     scan();
   </script>
+  <script>
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', event => {
+      if (reducedMotion.matches || !(event.target instanceof Element)) return;
+      const button = event.target.closest('button:not(:disabled)');
+      if (!button) return;
+      button.classList.remove('click-feedback');
+      void button.offsetWidth;
+      button.classList.add('click-feedback');
+    });
+    document.addEventListener('animationend', event => {
+      if (event.animationName === 'button-click-feedback' && event.target instanceof Element) {
+        event.target.classList.remove('click-feedback');
+      }
+    });
+  </script>
 </body>
 
 </html>)WEB0";
@@ -379,12 +411,15 @@ const char WEB_STYLE_CSS[] PROGMEM = R"WEB0(/* Shared by index.html, settings.ht
 
 body {
   margin: 0;
+  margin-top: 20px;
   padding: 20px;
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.4;
   text-align: left;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .wrap {
@@ -550,6 +585,15 @@ button {
   font: inherit;
   font-size: 1.05em;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform 90ms ease,
+    filter 90ms ease,
+    box-shadow 90ms ease,
+    background-color 160ms ease;
 }
 
 button.primary,
@@ -560,6 +604,35 @@ button.active {
 
 button.danger {
   background: var(--danger);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px) scale(.98);
+  filter: brightness(.88);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28);
+}
+
+button.click-feedback:not(:disabled) {
+  animation: button-click-feedback 180ms ease-out;
+}
+
+@keyframes button-click-feedback {
+  0%, 100% {
+    transform: none;
+    filter: none;
+    box-shadow: none;
+  }
+
+  40% {
+    transform: translateY(2px) scale(.98);
+    filter: brightness(.88);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28);
+  }
+}
+
+button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
 }
 
 button:disabled {
@@ -583,6 +656,17 @@ button:disabled {
   border: 2px solid var(--line);
   border-radius: 50%;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 90ms ease, filter 90ms ease, box-shadow 90ms ease;
+}
+
+.sw:active {
+  transform: scale(.88);
+  filter: brightness(.85);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .12);
 }
 
 /* Schedule rows: as wide as the buttons. The time and on/off boxes share the space; the cross keeps its own width. */
@@ -609,6 +693,14 @@ button:disabled {
   color: var(--danger-text);
   font-size: 1.4em;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, opacity 90ms ease;
+}
+
+.x:active {
+  transform: scale(.82);
+  opacity: .65;
 }
 
 /* ---------- Bluetooth page ---------- */
@@ -650,7 +742,26 @@ dialog p {
 
 .row button {
   margin: 14px 0 0;
-})WEB0";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .sw,
+  .x {
+    transition: none;
+  }
+
+  button:active:not(:disabled),
+  .sw:active,
+  .x:active {
+    transform: none;
+  }
+
+  button.click-feedback:not(:disabled) {
+    animation: none;
+  }
+}
+)WEB0";
 
 const char WEB_FAVICON_SVG[] PROGMEM = R"WEB0(<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='rgb(17,17,17)'/><rect x='4' y='4' width='12' height='12' rx='3' fill='rgb(255,0,0)'/><rect x='19' y='4' width='12' height='12' rx='3' fill='rgb(255,186,0)'/><rect x='34' y='4' width='12' height='12' rx='3' fill='rgb(138,255,0)'/><rect x='49' y='4' width='12' height='12' rx='3' fill='rgb(0,255,47)'/><rect x='4' y='19' width='12' height='12' rx='3' fill='rgb(255,186,0)'/><rect x='19' y='19' width='12' height='12' rx='3' fill='rgb(138,255,0)'/><rect x='34' y='19' width='12' height='12' rx='3' fill='rgb(0,255,47)'/><rect x='49' y='19' width='12' height='12' rx='3' fill='rgb(0,255,233)'/><rect x='4' y='34' width='12' height='12' rx='3' fill='rgb(138,255,0)'/><rect x='19' y='34' width='12' height='12' rx='3' fill='rgb(0,255,47)'/><rect x='34' y='34' width='12' height='12' rx='3' fill='rgb(0,255,233)'/><rect x='49' y='34' width='12' height='12' rx='3' fill='rgb(0,91,255)'/><rect x='4' y='49' width='12' height='12' rx='3' fill='rgb(0,255,47)'/><rect x='19' y='49' width='12' height='12' rx='3' fill='rgb(0,255,233)'/><rect x='34' y='49' width='12' height='12' rx='3' fill='rgb(0,91,255)'/><rect x='49' y='49' width='12' height='12' rx='3' fill='rgb(95,0,255)'/></svg>
 )WEB0";
