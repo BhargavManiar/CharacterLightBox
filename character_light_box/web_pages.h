@@ -7,6 +7,7 @@
 
 extern const char WEB_INDEX_HTML[] PROGMEM;   // web/index.html
 extern const char WEB_SETTINGS_HTML[] PROGMEM;   // web/settings.html
+extern const char WEB_APP_MANIFEST[] PROGMEM;   // web/app.webmanifest
 extern const char WEB_STYLE_CSS[] PROGMEM;   // web/style.css
 extern const char WEB_FAVICON_SVG[] PROGMEM;   // web/favicon.svg
 extern const uint8_t WEB_FAVICON_ICO[] PROGMEM;   // web/favicon.ico
