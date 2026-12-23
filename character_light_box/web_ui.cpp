@@ -21,7 +21,7 @@ void handleManifest() { sendAsset("application/manifest+json", WEB_APP_MANIFEST,
 void handleFavicon() { sendAsset("image/svg+xml", WEB_FAVICON_SVG, 3600); }
 
 // Older Safari versions do not show SVG icons, in that case ICO is used.
-// and a PNG for the iPhone/iPad home screen.
+// Use PNG for the iPhone/iPad home screen.
 static void sendBinary(const char* contentType, const uint8_t* data, size_t length, int maxAgeSeconds) {
   server.sendHeader("Cache-Control", String("max-age=") + maxAgeSeconds);
   server.send_P(200, contentType, (PGM_P)data, length);
