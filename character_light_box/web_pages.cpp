@@ -658,6 +658,8 @@ button:disabled {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   transition: transform 90ms ease, filter 90ms ease, box-shadow 90ms ease;
 }
 
