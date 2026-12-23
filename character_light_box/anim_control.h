@@ -5,7 +5,7 @@
 extern volatile int  currentAnim;   // requested by the web UI (-1 = off)
 extern volatile int  runningAnim;   // what the animation task is running
 extern volatile bool otaActive;     // true while a firmware update is in progress
-extern volatile bool setupMode;     // true while the WiFi setup network is open (matrix shows a blue pulse)
+extern volatile bool setupMode;     // true while the Wi-Fi setup network is open (matrix shows a blue pulse)
 
 // Settings changed from the web page
 extern volatile uint8_t  solidR, solidG, solidB, solidW;   // "Solid Colour" mode

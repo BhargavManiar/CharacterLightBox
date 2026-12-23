@@ -37,7 +37,7 @@ arduino-cli lib install "Adafruit NeoPixel@1.16.0" "NimBLE-Arduino@2.6.0"
 
 1. Create a copy of `secrets.example.h`, name it `secrets.h`.
 2. Set your `WIFI_SSID`, `WIFI_PASSWORD`, `OTA_PASSWORD` and `OTA_HOSTNAME` values.
-3. If you want to use the `helper.sh` script, create a copy of `config.example.conf`, name it `config.conf` and polulate the fields in the file.
+3. If you want to use the `helper.sh` script, create a copy of `config.example.conf`, name it `config.conf` and populate the fields in the file.
 
 ### Compile & Upload
 
@@ -72,7 +72,7 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3:PartitionScheme=mi
 
 ##### Over Wi-Fi
 
-Please note uploading over Wi-Fi is not working from the devcontiner, the following command should be run from the host.
+Please note uploading over Wi-Fi is not working from the devcontiner, the following command should be run from the host. Make sure your host machine has the same board support package version as the devcontainer for this to work.
 
 ```bash
 arduino-cli upload -p <ip-address> --protocol network --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --upload-field password=YOUR_OTA_PASSWORD --input-file ./character_light_box/build/character_light_box.ino.bin

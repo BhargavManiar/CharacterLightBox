@@ -1,0 +1,9 @@
+{
+     "recommendations": [
+        "ms-vscode.vscode-serial-monitor",
+        "ms-vscode.cpptools",
+        "vscode-arduino.vscode-arduino-community",
+        "DavidAnson.vscode-markdownlint",
+        "george-alisson.html-preview-vscode"
+    ]
+}

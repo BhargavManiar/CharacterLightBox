@@ -18,7 +18,7 @@ const bool    kMatrixVertical = false;
 #define NUM_LEDS (kMatrixWidth * kMatrixHeight)
 
 // ---------- Bluetooth firmware updates ----------
-// Set to 0 to leave Bluetooth out completely (WiFi updates still work).
+// Set to 0 to leave Bluetooth out completely (Wi-Fi updates still work).
 // Uses OTA_HOSTNAME as the Bluetooth name and OTA_PASSWORD (both from secrets.h).
 #define BLE_OTA_ENABLED  1
 #define BLE_OTA_DEBUG    1   // log Bluetooth update activity to the Serial Monitor (set 0 when it works)
@@ -30,9 +30,9 @@ const bool    kMatrixVertical = false;
 #define SCHEDULE_NTP_SERVER1  "pool.ntp.org"
 #define SCHEDULE_NTP_SERVER2  "time.google.com"
 
-// ---------- WiFi setup and passwords ----------
-// Forget the saved WiFi network and admin password (back to the defaults in secrets.h).
+// ---------- Wi-Fi setup and passwords ----------
+// Forget the saved Wi-Fi network and admin password (back to the defaults in secrets.h).
 // Set to 1, upload once, then set back to 0. Handy if you forget the password.
 #define RESET_CREDENTIALS_ON_BOOT  0
 #define WIFI_CONNECT_TIMEOUT_MS    20000    // how long to try at boot before opening the setup network
-#define WIFI_OFFLINE_SETUP_MS      120000   // WiFi lost for this long while running: open the setup network
+#define WIFI_OFFLINE_SETUP_MS      120000   // Wi-Fi lost for this long while running: open the setup network

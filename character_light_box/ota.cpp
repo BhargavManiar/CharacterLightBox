@@ -8,6 +8,7 @@
 #include "anim_control.h"
 #include "web_ui.h"
 #include "credentials.h"
+#include "wifi_setup.h"
 
 // ---------- Firmware update (OTA) ----------
 void enterUpdateMode() {
@@ -28,42 +29,11 @@ void showProgress(unsigned int done, unsigned int total) {
   strip.show();
 }
 
-const char UPDATE_PAGE[] PROGMEM = R"HTML(
-<!DOCTYPE html><html><head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Firmware update</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='rgb(17,17,17)'/%3E%3Crect x='4' y='4' width='12' height='12' rx='3' fill='rgb(255,0,0)'/%3E%3Crect x='19' y='4' width='12' height='12' rx='3' fill='rgb(255,186,0)'/%3E%3Crect x='34' y='4' width='12' height='12' rx='3' fill='rgb(138,255,0)'/%3E%3Crect x='49' y='4' width='12' height='12' rx='3' fill='rgb(0,255,47)'/%3E%3Crect x='4' y='19' width='12' height='12' rx='3' fill='rgb(255,186,0)'/%3E%3Crect x='19' y='19' width='12' height='12' rx='3' fill='rgb(138,255,0)'/%3E%3Crect x='34' y='19' width='12' height='12' rx='3' fill='rgb(0,255,47)'/%3E%3Crect x='49' y='19' width='12' height='12' rx='3' fill='rgb(0,255,233)'/%3E%3Crect x='4' y='34' width='12' height='12' rx='3' fill='rgb(138,255,0)'/%3E%3Crect x='19' y='34' width='12' height='12' rx='3' fill='rgb(0,255,47)'/%3E%3Crect x='34' y='34' width='12' height='12' rx='3' fill='rgb(0,255,233)'/%3E%3Crect x='49' y='34' width='12' height='12' rx='3' fill='rgb(0,91,255)'/%3E%3Crect x='4' y='49' width='12' height='12' rx='3' fill='rgb(0,255,47)'/%3E%3Crect x='19' y='49' width='12' height='12' rx='3' fill='rgb(0,255,233)'/%3E%3Crect x='34' y='49' width='12' height='12' rx='3' fill='rgb(0,91,255)'/%3E%3Crect x='49' y='49' width='12' height='12' rx='3' fill='rgb(95,0,255)'/%3E%3C/svg%3E">
-<style>
-  body{font-family:system-ui,sans-serif;background:#111;color:#eee;text-align:center;padding:20px}
-  button{padding:14px 24px;font-size:1.1em;border:0;border-radius:10px;background:#0a84ff;color:#fff;margin-top:14px}
-  progress{width:90%;max-width:320px;margin-top:14px}
-  a{color:#777}
-</style></head><body>
-<h1>Firmware update</h1>
-<p>Choose the compiled <b>.bin</b> file (Arduino IDE: Sketch &rarr; Export Compiled Binary).</p>
-<input type="file" id="f" accept=".bin"><br>
-<button onclick="up()">Upload</button><br>
-<progress id="p" value="0" max="100"></progress>
-<p id="s"></p>
-<p><a href="/">Back</a></p>
-<script>
-function up(){
-  const f=document.getElementById('f').files[0];
-  if(!f){document.getElementById('s').textContent='Pick a file first';return;}
-  const d=new FormData(); d.append('firmware',f);
-  const x=new XMLHttpRequest();
-  x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById('p').value=e.loaded/e.total*100};
-  x.onload=()=>{document.getElementById('s').textContent=x.responseText;
-                if(x.status==200)setTimeout(()=>location.href='/',10000);};
-  x.onerror=()=>{document.getElementById('s').textContent='Upload failed (connection lost)'};
-  x.open('POST','/update'); x.send(d);
-}
-</script></body></html>
-)HTML";
 
 bool uploadAuthed = false;
 
 static bool adminLogin() {
+  if (networkViaAp()) return true;               // joined the (password-protected) setup network: that is the login
   char pw[ADMIN_PASSWORD_MAX + 1];
   adminPasswordCopy(pw, sizeof(pw));
   return server.authenticate("admin", pw);
@@ -75,9 +45,10 @@ void otaApplyPassword() {
   ArduinoOTA.setPassword(pw);
 }
 
+// The firmware update form is part of the Settings page now. This keeps old bookmarks working.
 void handleUpdatePage() {
-  if (!adminLogin()) return server.requestAuthentication();
-  server.send_P(200, "text/html", UPDATE_PAGE);
+  server.sendHeader("Location", "/settings#firmware");
+  server.send(302, "text/plain", "");
 }
 
 void handleUpdateDone() {
@@ -120,7 +91,7 @@ void handleUpdateUpload() {
 }
 
 void otaBegin() {
-  ArduinoOTA.setHostname(OTA_HOSTNAME);   // also starts mDNS: http://ledmatrix.local
+  ArduinoOTA.setHostname(OTA_HOSTNAME);   // also starts mDNS: http://character-light-box.local
   otaApplyPassword();
   ArduinoOTA.onStart(enterUpdateMode);
   ArduinoOTA.onProgress([](unsigned int done, unsigned int total) { showProgress(done, total); });

@@ -1,7 +1,7 @@
 #pragma once
 // Daily on/off schedule. Each entry is a time of day plus "turn on" or "turn off".
 // At that time the lights switch (on = resume the last animation, off = dark).
-// Time comes from the internet (NTP), so WiFi must be connected.
+// Time comes from the internet (NTP), so Wi-Fi must be connected.
 #include <Arduino.h>
 
 struct ScheduleEvent {
@@ -10,7 +10,7 @@ struct ScheduleEvent {
 };
 const int SCHEDULE_MAX_EVENTS = 16;
 
-void scheduleBegin();                                      // load saved schedule and start NTP (call once WiFi is up)
+void scheduleBegin();                                      // load saved schedule and start NTP (call once Wi-Fi is up)
 void scheduleLoop();                                       // call from loop()
 
 bool scheduleTimeSynced();                                 // has the clock been set from the internet yet?
