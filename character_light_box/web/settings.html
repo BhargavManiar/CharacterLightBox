@@ -35,8 +35,7 @@
     <section>
       <h2>Change Admin Password</h2>
       <p class="muted">The password needs to be 8 to 63 characters.</p>
-      <label for="cur">Current password</label>
-      <input id="cur" type="password" autocomplete="off">
+      <p class="muted">You will be prompted for the current password.</p>
       <label for="np1">New password</label>
       <input id="np1" type="password" autocomplete="off">
       <label for="np2">Repeat new password</label>
@@ -57,24 +56,103 @@
     <p class="links"><a href="/">Back</a></p>
   </main>
 
+  <dialog id="pwDialog">
+    <h3 id="pwTitle">Admin Password</h3>
+    <input type="password" id="pwInput" autocomplete="off" placeholder="Admin password">
+    <div class="row">
+      <button type="button" id="pwCancel">Cancel</button>
+      <button type="button" class="primary" id="pwOk">OK</button>
+    </div>
+  </dialog>
+
   <script>
     const $ = id => document.getElementById(id);
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     let host = 'ledmatrix';
+    let cachedPassword = '';
+    let passwordPrompt = null;
+
+    function showPasswordDialog(title = 'Admin Password') {
+      if (passwordPrompt) return passwordPrompt;
+      passwordPrompt = new Promise(resolve => {
+        const dlg = $('pwDialog'), input = $('pwInput');
+        $('pwTitle').textContent = title;
+        input.value = '';
+        let finished = false;
+        const finish = value => {
+          if (finished) return;
+          finished = true;
+          try { dlg.close(); } catch (e) { }
+          passwordPrompt = null;
+          resolve(value);
+        };
+        $('pwOk').onclick = () => {
+          if (!input.value) { input.focus(); return; }
+          finish(input.value);
+        };
+        $('pwCancel').onclick = () => finish(null);
+        dlg.oncancel = () => finish(null);
+        input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pwOk').onclick(); } };
+        dlg.showModal();
+        input.focus();
+      });
+      return passwordPrompt;
+    }
+
+    async function askAdminPassword(title) {
+      let promptTitle = title;
+      while (true) {
+        const password = await showPasswordDialog(promptTitle);
+        if (!password) return null;
+        const response = await fetch('/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ pw: password })
+        });
+        if (response.ok) return password;
+        if (response.status !== 403) throw new Error('Could not verify the admin password.');
+        promptTitle = title === 'Admin Password' ? 'Incorrect Admin Password' : 'Incorrect Current Password';
+      }
+    }
+
+    function authorization(password) {
+      const bytes = new TextEncoder().encode('admin:' + password);
+      return 'Basic ' + btoa(String.fromCharCode(...bytes));
+    }
+
+    async function authenticatedFetch(url, options = {}) {
+      let password = cachedPassword;
+      let response;
+      while (true) {
+        const headers = new Headers(options.headers || {});
+        if (password) headers.set('Authorization', authorization(password));
+        response = await fetch(url, { ...options, headers });
+        if (response.status !== 401) return response;
+
+        if (cachedPassword && cachedPassword !== password) {
+          password = cachedPassword;
+          continue;
+        }
+        cachedPassword = '';
+        password = await askAdminPassword('Admin Password');
+        if (!password) throw new Error('Admin password entry was cancelled.');
+        cachedPassword = password;
+      }
+    }
 
     async function post(url, params) {
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+      const r = await authenticatedFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
       return { ok: r.ok, text: await r.text() };
     }
 
     // ---------- connection status ----------
     async function netinfo() {
       try {
-        const n = await (await fetch('/netinfo')).json();
+        const n = await (await authenticatedFetch('/netinfo')).json();
         host = n.host || host;
         $('net').textContent = n.connected ? 'Connected to ' + n.ssid + ' (' + n.ip + ')'
           : (n.setup ? 'Setup mode: not connected to a Wi-Fi network yet' : 'Not connected to Wi-Fi');
-      } catch (e) { }
+      } catch (e) { $('net').textContent = e.message; }
     }
 
     // ---------- Wi-Fi ----------
@@ -100,7 +178,12 @@
       $('wmsg').textContent = 'Scanning for networks...';
       for (let i = 0; i < 25; i++) {
         let r;
-        try { r = await (await fetch('/scan')).json(); } catch (e) { await sleep(1000); continue; }
+        try { r = await (await authenticatedFetch('/scan')).json(); }
+        catch (e) {
+          if (e.message === 'Admin password entry was cancelled.') { $('wmsg').textContent = e.message; return; }
+          await sleep(1000);
+          continue;
+        }
         if (!r.scanning) { fill(r.networks); $('wmsg').textContent = ''; return; }
         await sleep(1000);
       }
@@ -113,8 +196,10 @@
       try {
         const r = await post('/wifi/save', { ssid: ssid, pw: $('wpw').value });
         $('wmsg').textContent = r.ok ? r.text + ' Then reconnect your phone to your normal Wi-Fi and open http://' + host + '.local' : r.text;
-      } catch (e) {                                       // the board restarted before replying: that means it worked
-        $('wmsg').textContent = 'The board is restarting. Reconnect your phone to your normal Wi-Fi, then open http://' + host + '.local';
+      } catch (e) {
+        $('wmsg').textContent = e.message === 'Admin password entry was cancelled.'
+          ? e.message
+          : 'The board is restarting. Reconnect your phone to your normal Wi-Fi, then open http://' + host + '.local';
       }
     }
 
@@ -122,16 +207,23 @@
     async function savePw() {
       if ($('np1').value !== $('np2').value) { $('pmsg').textContent = 'The new passwords do not match.'; return; }
       try {
-        const r = await post('/password', { cur: $('cur').value, new: $('np1').value });
+        const currentPassword = await askAdminPassword('Current Admin Password');
+        if (!currentPassword) return;
+        const r = await post('/password', { cur: currentPassword, new: $('np1').value });
         $('pmsg').textContent = r.text;
-        if (r.ok) $('cur').value = $('np1').value = $('np2').value = '';
-      } catch (e) { $('pmsg').textContent = 'Could not reach the board.'; }
+        if (r.ok) {
+          cachedPassword = $('np1').value;
+          $('np1').value = $('np2').value = '';
+        }
+      } catch (e) { $('pmsg').textContent = e.message; }
     }
 
     // ---------- firmware update ----------
-    function uploadFw() {
+    async function uploadFw() {
       const f = $('fw').files[0];
       if (!f) { $('fmsg').textContent = 'Pick a firmware (.bin) file first.'; return; }
+      try { await authenticatedFetch('/netinfo'); }
+      catch (e) { $('fmsg').textContent = e.message; return; }
       const d = new FormData();
       d.append('firmware', f);
       const x = new XMLHttpRequest();
@@ -147,11 +239,27 @@
       };
       x.onerror = () => { $('fmsg').textContent = 'Upload failed (connection lost).'; };
       x.open('POST', '/update');
+      if (cachedPassword) x.setRequestHeader('Authorization', authorization(cachedPassword));
       x.send(d);
     }
 
-    netinfo();
-    scan();
+    async function initialize() {
+      try {
+        const auth = await (await fetch('/auth')).json();
+        if (auth.required) {
+          const password = await askAdminPassword('Admin Password');
+          if (!password) {
+            $('net').textContent = 'Admin password entry was cancelled.';
+            return;
+          }
+          cachedPassword = password;
+        }
+        netinfo();
+        scan();
+      } catch (e) { $('net').textContent = e.message; }
+    }
+
+    initialize();
   </script>
   <script>
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

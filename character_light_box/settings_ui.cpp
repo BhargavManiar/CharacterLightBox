@@ -23,7 +23,7 @@ static String jsonEscape(const String& s) {
 }
 
 // On the setup network, being connected (it has the admin password) is the login.
-// Everywhere else the browser asks for user "admin" and the admin password.
+// Elsewhere protected endpoints require HTTP Basic auth with user "admin".
 static bool requireAuth() {
   if (networkViaAp()) return true;
   char pw[ADMIN_PASSWORD_MAX + 1];
@@ -35,8 +35,21 @@ static bool requireAuth() {
 
 // ---------- handlers ----------
 static void handleSettingsPage() {
-  if (!requireAuth()) return;
+  // Serve the shell first so it can show its own styled login dialog.
   server.send_P(200, "text/html", WEB_SETTINGS_HTML);
+}
+
+static void handleAuthStatus() {
+  server.send(200, "application/json", networkViaAp() ? "{\"required\":false}" : "{\"required\":true}");
+}
+
+static void handleAdminLogin() {
+  if (!adminPasswordMatches(server.arg("pw"))) {
+    delay(1500);
+    server.send(403, "text/plain", "The admin password is wrong.");
+    return;
+  }
+  server.send(204, "text/plain", "");
 }
 
 static void handleNetInfo() {
@@ -104,7 +117,7 @@ static void handlePassword() {
     return;
   }
   otaApplyPassword();                                 // Arduino IDE updates use the new one straight away
-  server.send(200, "text/plain", "Password changed. Use the new one from now on (your browser will ask for it again). "
+  server.send(200, "text/plain", "Password changed. Use the new one from now on. "
                                  "The setup network switches to it after the next restart.");
 }
 
@@ -119,6 +132,8 @@ static void handleNotFound() {
 
 void settingsUiRegisterRoutes() {
   server.on("/settings", handleSettingsPage);
+  server.on("/auth", HTTP_GET, handleAuthStatus);
+  server.on("/auth", HTTP_POST, handleAdminLogin);
   server.on("/netinfo", handleNetInfo);
   server.on("/scan", handleScan);
   server.on("/wifi/save", HTTP_POST, handleWifiSave);
