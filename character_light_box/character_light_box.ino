@@ -1,6 +1,9 @@
 // ESP32-C3 LED matrix controller with web UI and OTA updates.
 //
-//   secrets.h       WiFi + OTA credentials (edit this first)
+//   secrets.h       default Wi-Fi, hostname and admin password (edit this first)
+//   credentials.*   saved Wi-Fi login and admin password (changeable from the web page)
+//   wifi_setup.*    Wi-Fi connection + the setup network for first-time Wi-Fi setup
+//   settings_ui.*   Settings page: choose Wi-Fi, change the admin password
 //   config.h        pin, pixel type, matrix size and layout
 //   matrix.*        LED strip + colour/drawing helpers
 //   anim_control.*  shared animation state and the animation task
@@ -16,31 +19,24 @@
 #include "matrix.h"
 #include "anim_control.h"
 #include "web_ui.h"
+#include "credentials.h"
+#include "wifi_setup.h"
+#include "settings_ui.h"
 #include "ota.h"
 #include "ble_ota.h"
 #include "schedule.h"
-
-void connectWiFi() {
-  WiFi.mode(WIFI_STA);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);   // fix for C3 boards with weak antennas
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.print("Connecting");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println();
-  Serial.print("Connected! Open http://");
-  Serial.println(WiFi.localIP());
-}
 
 void setup() {
   Serial.begin(115200);
   delay(1000);
 
   matrixBegin();
+  credentialsBegin();       // saved admin password
   loadSavedSettings();      // last animation, brightness, colour and fade time, remembered across reboots
-  connectWiFi();
+
+  if (!networkConnect()) {  // no Wi-Fi saved, or it didn't work: open the setup network
+    networkStartSetupMode();
+  }
 
   otaBegin();
   Serial.printf("Also reachable at http://%s.local\n", OTA_HOSTNAME);
@@ -49,6 +45,7 @@ void setup() {
   scheduleBegin();          // saved on/off times + internet clock
 
   webRegisterRoutes();
+  settingsUiRegisterRoutes();
   otaRegisterRoutes();
   webStart();
 
@@ -62,11 +59,6 @@ void loop() {
   settingsLoop();
   scheduleLoop();
 
-  // Simple auto-reconnect
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("WiFi lost, reconnecting...");
-    WiFi.reconnect();
-    delay(2000);
-  }
+  networkLoop();            // reconnects, serves the setup network when needed
   delay(2);
 }

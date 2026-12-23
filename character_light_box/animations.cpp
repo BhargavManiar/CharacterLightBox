@@ -290,6 +290,14 @@ void animPolice() {
   }
 }
 
+// ----- Shown while the Wi-Fi setup network is open (not in the list of buttons) -----
+void animSetupIndicator() {
+  float b = (sinf(millis() / 1000.0f * PI) + 1.0f) / 2.0f;      // one pulse every 2 seconds
+  strip.fill(strip.Color(0, 0, 30 + (int)(b * 200)));
+  strip.show();
+  vTaskDelay(pdMS_TO_TICKS(30));
+}
+
 // Register animations here: { "Name shown on button", functionName }
 Animation animations[] = {
   { "XY Matrix",        animXYMatrix       },

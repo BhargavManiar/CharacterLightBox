@@ -6,6 +6,7 @@
 // ---------- Animation control ----------
 volatile int currentAnim = 0;   // requested by web UI (-1 = off)
 volatile int runningAnim = 0;   // what the animation task is running
+volatile bool setupMode = false;
 volatile bool otaActive  = false;  // true while a firmware update is in progress
 
 // Colour used by the "Solid Colour" mode (set from the web page)
@@ -28,6 +29,10 @@ void animTask(void*) {
   for (;;) {
     if (otaActive) {               // firmware update running: leave the LEDs alone
       vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
+    if (setupMode) {                // Wi-Fi setup network open: show the blue pulse instead of any animation
+      animSetupIndicator();
       continue;
     }
     int a = currentAnim;
@@ -95,9 +100,6 @@ void settingsLoop() {
   p.putUShort("fade", fadeMs);
   p.end();
 }
-
-void presenceArrived() { if (currentAnim < 0 && !otaActive) currentAnim = lastAnim; }
-void presenceLeft()    { if (!otaActive) currentAnim = -1; }
 
 void startAnimationTask() {
   xTaskCreate(animTask, "anim", 4096, NULL, 1, NULL);
