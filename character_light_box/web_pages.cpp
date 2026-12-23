@@ -17,7 +17,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body ontouchstart="">
   <main class="wrap">
     <h1 class="page-title">Character Light Box<img src="/favicon.svg" alt=""></h1>
 
@@ -206,7 +206,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body ontouchstart="">
   <main class="wrap">
     <h1>Settings</h1>
     <p class="status" id="net"></p>
@@ -555,6 +555,7 @@ button {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
   user-select: none;
   transition:
     transform 90ms ease,
