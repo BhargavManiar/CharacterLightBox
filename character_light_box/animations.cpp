@@ -290,7 +290,7 @@ void animPolice() {
   }
 }
 
-// ----- Shown while the WiFi setup network is open (not in the list of buttons) -----
+// ----- Shown while the Wi-Fi setup network is open (not in the list of buttons) -----
 void animSetupIndicator() {
   float b = (sinf(millis() / 1000.0f * PI) + 1.0f) / 2.0f;      // one pulse every 2 seconds
   strip.fill(strip.Color(0, 0, 30 + (int)(b * 200)));
