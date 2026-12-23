@@ -189,6 +189,22 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
     schLoad(true);
     setInterval(() => schLoad(false), 10000);
   </script>
+  <script>
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', event => {
+      if (reducedMotion.matches || !(event.target instanceof Element)) return;
+      const button = event.target.closest('button:not(:disabled)');
+      if (!button) return;
+      button.classList.remove('click-feedback');
+      void button.offsetWidth;
+      button.classList.add('click-feedback');
+    });
+    document.addEventListener('animationend', event => {
+      if (event.animationName === 'button-click-feedback' && event.target instanceof Element) {
+        event.target.classList.remove('click-feedback');
+      }
+    });
+  </script>
 </body>
 
 </html>)WEB0";
@@ -343,6 +359,22 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
     netinfo();
     scan();
+  </script>
+  <script>
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', event => {
+      if (reducedMotion.matches || !(event.target instanceof Element)) return;
+      const button = event.target.closest('button:not(:disabled)');
+      if (!button) return;
+      button.classList.remove('click-feedback');
+      void button.offsetWidth;
+      button.classList.add('click-feedback');
+    });
+    document.addEventListener('animationend', event => {
+      if (event.animationName === 'button-click-feedback' && event.target instanceof Element) {
+        event.target.classList.remove('click-feedback');
+      }
+    });
   </script>
 </body>
 
@@ -580,6 +612,24 @@ button:active:not(:disabled) {
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28);
 }
 
+button.click-feedback:not(:disabled) {
+  animation: button-click-feedback 180ms ease-out;
+}
+
+@keyframes button-click-feedback {
+  0%, 100% {
+    transform: none;
+    filter: none;
+    box-shadow: none;
+  }
+
+  20% {
+    transform: translateY(2px) scale(.98);
+    filter: brightness(.88);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28);
+  }
+}
+
 button:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 3px;
@@ -703,6 +753,10 @@ dialog p {
   .sw:active,
   .x:active {
     transform: none;
+  }
+
+  button.click-feedback:not(:disabled) {
+    animation: none;
   }
 }
 )WEB0";

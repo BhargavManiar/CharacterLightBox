@@ -448,6 +448,22 @@
       }
     };
   </script>
+  <script>
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', event => {
+      if (reducedMotion.matches || !(event.target instanceof Element)) return;
+      const button = event.target.closest('button:not(:disabled)');
+      if (!button) return;
+      button.classList.remove('click-feedback');
+      void button.offsetWidth;
+      button.classList.add('click-feedback');
+    });
+    document.addEventListener('animationend', event => {
+      if (event.animationName === 'button-click-feedback' && event.target instanceof Element) {
+        event.target.classList.remove('click-feedback');
+      }
+    });
+  </script>
 </body>
 
 </html>
