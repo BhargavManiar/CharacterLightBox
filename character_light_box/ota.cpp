@@ -47,7 +47,7 @@ void otaApplyPassword() {
 
 // The firmware update form is part of the Settings page now. This keeps old bookmarks working.
 void handleUpdatePage() {
-  server.sendHeader("Location", "/settings#firmware"); // TODO: Consider removing this
+  server.sendHeader("Location", "/settings#firmware");
   server.send(302, "text/plain", "");
 }
 
