@@ -7,7 +7,7 @@
 // Each function runs one cycle (or one frame) and returns.
 // It is called over and over until another animation is selected.
 
-// ----- XY Matrix (ported from your FastLED sketch) -----
+// ----- XY Matrix (ported from FastLED Example - XYMatrix.ino ) -----
 void DrawOneFrame(uint8_t startHue8, int8_t yHueDelta8, int8_t xHueDelta8) {
   uint8_t lineStartHue = startHue8;
   for (uint8_t y = 0; y < kMatrixHeight; y++) {
@@ -29,7 +29,7 @@ void animXYMatrix() {
   wait(10);
 }
 
-// ----- RGBW Strand Test (from Adafruit's RGBWstrandtest) -----
+// ----- RGBW Strand Test (Modified Adafruit NeoPixel Example - RGBWstrandtest.ino) -----
 // Fill strip pixels one after another with a color.
 void colorWipe(uint32_t color, int interval) {
   for (int i = 0; i < strip.numPixels() && !shouldStop(); i++) {
