@@ -418,6 +418,7 @@ const char WEB_STYLE_CSS[] PROGMEM = R"WEB0(/* Shared by index.html, settings.ht
 body {
   margin: 0;
   margin-top: 20px;
+  margin-bottom: 40px;
   padding: 20px;
   background: var(--bg);
   color: var(--text);
