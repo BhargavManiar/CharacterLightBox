@@ -12,6 +12,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="/app.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=add_box,explore,ios_share">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -50,11 +53,44 @@
       <button class="primary" onclick="schSave()">Save schedule</button>
     </section>
 
-    <p class="links"><a href="settings">Settings</a></p>
+    <p class="links help-links">
+      <a href="settings">Settings</a>
+      <button id="clipHelp" class="help-button" type="button" aria-label="How to add this page to your Home Screen" aria-haspopup="dialog" onclick="$('clipDialog').showModal()">?</button>
+    </p>
   </main>
+
+  <dialog id="clipDialog" class="clip-dialog">
+    <h3>Add to Home Screen</h3>
+    <ol>
+      <li>
+        <div class="clip-step">
+          <span class="material-symbols-outlined clip-icon" aria-hidden="true">explore</span>
+          <span>Open this page in Safari on your iPhone or iPad.</span>
+        </div>
+      </li>
+      <li>
+        <div class="clip-step">
+          <span class="material-symbols-outlined clip-icon" aria-hidden="true">ios_share</span>
+          <span>Tap the <strong>Share</strong> button.</span>
+        </div>
+      </li>
+      <li>
+        <div class="clip-step">
+          <span class="material-symbols-outlined clip-icon" aria-hidden="true">add_box</span>
+          <span>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</span>
+        </div>
+      </li>
+    </ol>
+    <p class="clip-note"><strong>App updates:</strong> To get the latest version, remove this web clip from your Home Screen, then add it again using the steps above.</p>
+    <button type="button" class="primary" onclick="$('clipDialog').close()">Done</button>
+  </dialog>
 
   <script>
     const $ = id => document.getElementById(id);
+
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+      $('clipHelp').hidden = true;
+    }
 
     // ---------- animations ----------
     function fadeVis(name) { $('fadebox').hidden = name !== 'Colour Fade'; }

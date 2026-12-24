@@ -18,6 +18,9 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="/app.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=add_box,explore,ios_share">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -56,11 +59,44 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       <button class="primary" onclick="schSave()">Save schedule</button>
     </section>
 
-    <p class="links"><a href="settings">Settings</a></p>
+    <p class="links help-links">
+      <a href="settings">Settings</a>
+      <button id="clipHelp" class="help-button" type="button" aria-label="How to add this page to your Home Screen" aria-haspopup="dialog" onclick="$('clipDialog').showModal()">?</button>
+    </p>
   </main>
+
+  <dialog id="clipDialog" class="clip-dialog">
+    <h3>Add to Home Screen</h3>
+    <ol>
+      <li>
+        <div class="clip-step">
+          <span class="material-symbols-outlined clip-icon" aria-hidden="true">explore</span>
+          <span>Open this page in Safari on your iPhone or iPad.</span>
+        </div>
+      </li>
+      <li>
+        <div class="clip-step">
+          <span class="material-symbols-outlined clip-icon" aria-hidden="true">ios_share</span>
+          <span>Tap the <strong>Share</strong> button.</span>
+        </div>
+      </li>
+      <li>
+        <div class="clip-step">
+          <span class="material-symbols-outlined clip-icon" aria-hidden="true">add_box</span>
+          <span>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</span>
+        </div>
+      </li>
+    </ol>
+    <p class="clip-note"><strong>App updates:</strong> To get the latest version, remove this web clip from your Home Screen, then add it again using the steps above.</p>
+    <button type="button" class="primary" onclick="$('clipDialog').close()">Done</button>
+  </dialog>
 
   <script>
     const $ = id => document.getElementById(id);
+
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+      $('clipHelp').hidden = true;
+    }
 
     // ---------- animations ----------
     function fadeVis(name) { $('fadebox').hidden = name !== 'Colour Fade'; }
@@ -598,6 +634,16 @@ h1 {
   flex: none;
 }
 
+.help-button {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: .9em;
+  text-align: center;
+}
+
 h2 {
   margin: 30px 0 10px;
   font-size: 1.1em;
@@ -635,6 +681,22 @@ code {
 .links {
   text-align: center;
   margin-top: 30px;
+}
+
+.help-links {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.help-links > a {
+  grid-column: 2;
+}
+
+.help-links > .help-button {
+  grid-column: 3;
+  justify-self: start;
+  margin-left: 12px;
 }
 
 label {
@@ -886,6 +948,83 @@ dialog::backdrop {
 dialog p {
   color: #aaa;
   font-size: .92em;
+}
+
+.clip-dialog {
+  text-align: left;
+}
+
+.clip-dialog h3 {
+  text-align: center;
+}
+
+.clip-dialog ol {
+  padding: 0;
+  color: #aaa;
+  font-size: .92em;
+  list-style: none;
+  counter-reset: clip-step;
+}
+
+.clip-dialog li {
+  margin: 10px 0;
+  counter-increment: clip-step;
+}
+
+.clip-dialog .clip-note {
+  margin: 14px 0;
+  padding: 10px;
+  border-radius: var(--radius-small);
+  background: var(--field);
+  font-size: .85em;
+}
+
+.clip-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.clip-step::before {
+  flex: none;
+  width: 1em;
+  color: var(--text);
+  content: counter(clip-step) ".";
+  font-weight: 600;
+  text-align: right;
+}
+
+.clip-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+}
+
+svg.clip-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.material-symbols-outlined {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Material Symbols Outlined";
+  font-size: 30px;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  white-space: nowrap;
+  direction: ltr;
+  font-feature-settings: "liga";
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
 }
 
 .row {
