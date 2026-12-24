@@ -511,7 +511,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
         if (auth.required) {
           const password = await askAdminPassword('Admin Password');
           if (!password) {
-            $('net').textContent = 'Admin password entry was cancelled.';
+            location.href = '/';
             return;
           }
           cachedPassword = password;

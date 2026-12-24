@@ -29,7 +29,7 @@ static bool requireAuth() {
   char pw[ADMIN_PASSWORD_MAX + 1];
   adminPasswordCopy(pw, sizeof(pw));
   if (server.authenticate("admin", pw)) return true;
-  server.requestAuthentication();
+  server.send(401, "text/plain", "Unauthorized");
   return false;
 }
 
