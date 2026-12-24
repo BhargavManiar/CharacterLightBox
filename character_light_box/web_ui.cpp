@@ -34,12 +34,13 @@ void handleAnimations() {
   String json = "[";
   for (int i = 0; i < NUM_ANIMS; i++) {
     if (i) json += ",";
-    json += "\"";
+    json += "{\"name\":\"";
     for (const char* c = animations[i].name; *c; c++) {
       if (*c == '"' || *c == '\\') json += '\\';
       json += *c;
     }
-    json += "\"";
+    json += "\",\"colorSelectable\":";
+    json += animations[i].colorSelectable ? "true}" : "false}";
   }
   json += "]";
   server.send(200, "application/json", json);
@@ -67,8 +68,11 @@ void handleColor() {
   solidB = constrain(server.arg("b").toInt(), 0, 255);
   solidW = constrain(server.arg("w").toInt(), 0, 255);
   settingsChanged();
-  for (int i = 0; i < NUM_ANIMS; i++) {          // switch to the Solid Colour mode
-    if (strcmp(animations[i].name, "Solid Colour") == 0) selectAnimation(i);
+  int selectedAnim = currentAnim;
+  if (selectedAnim < 0 || selectedAnim >= NUM_ANIMS || !animations[selectedAnim].colorSelectable) {
+    for (int i = 0; i < NUM_ANIMS; i++) {
+      if (strcmp(animations[i].name, "Solid Colour") == 0) selectAnimation(i);
+    }
   }
   server.send(200, "text/plain", "ok");
 }

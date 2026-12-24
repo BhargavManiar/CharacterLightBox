@@ -29,8 +29,8 @@
       </div>
     </section>
 
-    <section>
-      <h2>Solid Colour Selection</h2>
+    <section id="colorbox" hidden>
+      <h2 id="color-title">Solid Colour Selection</h2>
       <input type="color" id="col" value="#ff7800" oninput="hexColor(this.value)">
       <div id="sw" class="swatches"></div>
     </section>
@@ -58,32 +58,36 @@
 
     // ---------- animations ----------
     function fadeVis(name) { $('fadebox').hidden = name !== 'Colour Fade'; }
+    function colorVis(animation) {
+      $('colorbox').hidden = !animation || !animation.colorSelectable;
+      $('color-title').textContent = animation && animation.name !== 'Solid Colour'
+        ? 'Animation Colour Selection'
+        : 'Solid Colour Selection';
+    }
 
     function setAnim(n, el) {
       fetch('/set?anim=' + n);
       document.querySelectorAll('#btns button').forEach(b => b.classList.remove('active'));
       if (n >= 0) el.classList.add('active');
-      fadeVis(n >= 0 ? el.textContent : '');
+      const animation = n >= 0 ? el.animation : null;
+      fadeVis(animation ? animation.name : '');
+      colorVis(animation);
     }
 
     async function loadAnimations() {
-      const names = await (await fetch('/animations')).json();
-      names.forEach((name, i) => {
+      const animations = await (await fetch('/animations')).json();
+      animations.forEach((animation, i) => {
         const b = document.createElement('button');
-        b.textContent = name;
+        b.textContent = animation.name;
+        b.animation = animation;
         b.onclick = () => setAnim(i, b);
         $('btns').appendChild(b);
       });
     }
 
     // ---------- colour ----------
-    function markSolid() {
-      document.querySelectorAll('#btns button').forEach(b => b.classList.toggle('active', b.textContent === 'Solid Colour'));
-      fadeVis('');
-    }
     function setColor(r, g, b, w) {
       fetch('/color?r=' + r + '&g=' + g + '&b=' + b + '&w=' + w);
-      markSolid();
     }
     let colorTimer;
     function hexColor(h) {
@@ -179,7 +183,14 @@
         }
         const b = document.querySelectorAll('#btns button');
         b.forEach(x => x.classList.remove('active'));
-        if (s.anim >= 0 && b[s.anim]) { b[s.anim].classList.add('active'); fadeVis(b[s.anim].textContent); }
+        if (s.anim >= 0 && b[s.anim]) {
+          b[s.anim].classList.add('active');
+          fadeVis(b[s.anim].animation.name);
+          colorVis(b[s.anim].animation);
+        } else {
+          fadeVis('');
+          colorVis(null);
+        }
       }).catch(() => { });
     }
 

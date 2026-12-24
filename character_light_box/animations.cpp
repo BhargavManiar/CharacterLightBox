@@ -102,7 +102,7 @@ void animRainbow() {
 void animChase() {
   for (int i = 0; i < NUM_LEDS && !shouldStop(); i++) {
     strip.clear();
-    strip.setPixelColor(i, strip.Color(0, 150, 255));
+    strip.setPixelColor(i, strip.Color(solidR, solidG, solidB));
     strip.show();
     wait(60);
   }
@@ -110,12 +110,12 @@ void animChase() {
 
 void animPulse() {
   for (int b = 0; b < 255 && !shouldStop(); b += 5) {
-    strip.fill(strip.Color(b, 0, b / 2));
+    strip.fill(scaleColor(strip.Color(solidR, solidG, solidB), b));
     strip.show();
     wait(10);
   }
   for (int b = 255; b > 0 && !shouldStop(); b -= 5) {
-    strip.fill(strip.Color(b, 0, b / 2));
+    strip.fill(scaleColor(strip.Color(solidR, solidG, solidB), b));
     strip.show();
     wait(10);
   }
@@ -181,11 +181,11 @@ void animTwinkle() {
   wait(40);
 }
 
-// ----- Scanner: red bar sweeping left and right with a fading trail -----
+// ----- Scanner: bar sweeping left and right with a fading trail -----
 void animScanner() {
   static int pos = 0, dir = 1;
   fbFade(150);
-  for (int y = 0; y < kMatrixHeight; y++) fb[XY(pos, y)] = {255, 0, 0};
+  for (int y = 0; y < kMatrixHeight; y++) fb[XY(pos, y)] = {solidR, solidG, solidB};
   fbShow();
   pos += dir;
   if (pos <= 0 || pos >= kMatrixWidth - 1) dir = -dir;
@@ -298,22 +298,22 @@ void animSetupIndicator() {
   vTaskDelay(pdMS_TO_TICKS(30));
 }
 
-// Register animations here: { "Name shown on button", functionName }
+// Register animations here: { "Name shown on button", functionName, colour picker enabled }
 Animation animations[] = {
-  { "XY Matrix",        animXYMatrix       },
-  { "RGBW Strand Test", animRGBWStrandTest },
-  { "Rainbow",          animRainbow        },
-  { "Plasma",           animPlasma         },
-  { "Fire",             animFire           },
-  { "Candle",           animCandle         },
-  { "Twinkle",          animTwinkle        },
-  { "Scanner",          animScanner        },
-  { "Matrix Rain",      animMatrixRain     },
-  { "Breathing",        animBreathe        },
-  { "Colour Fade",      animColourFade     },
-  { "Police",           animPolice         },
-  { "Chase",            animChase          },
-  { "Pulse",            animPulse          },
-  { "Solid Colour",     animSolid          },
+  { "XY Matrix",        animXYMatrix,       false },
+  { "RGBW Strand Test", animRGBWStrandTest, false },
+  { "Rainbow",          animRainbow,        false },
+  { "Plasma",           animPlasma,         false },
+  { "Fire",             animFire,           false },
+  { "Candle",           animCandle,         false },
+  { "Twinkle",          animTwinkle,        false },
+  { "Scanner",          animScanner,        true  },
+  { "Matrix Rain",      animMatrixRain,     false },
+  { "Breathing",        animBreathe,        false },
+  { "Colour Fade",      animColourFade,     false },
+  { "Police",           animPolice,         false },
+  { "Chase",            animChase,          true  },
+  { "Pulse",            animPulse,          true  },
+  { "Solid Colour",     animSolid,          true  },
 };
 const int NUM_ANIMS = sizeof(animations) / sizeof(animations[0]);

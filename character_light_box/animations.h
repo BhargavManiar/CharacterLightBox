@@ -6,6 +6,7 @@
 struct Animation {
   const char* name;      // text on the web page button
   void (*fn)();          // called repeatedly while selected; should return after one frame or cycle
+  bool colorSelectable;  // whether the web page exposes the colour picker for this animation
 };
 
 void animSetupIndicator();        // slow blue pulse shown while the Wi-Fi setup network is open
