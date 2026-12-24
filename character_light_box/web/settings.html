@@ -249,7 +249,7 @@
         if (auth.required) {
           const password = await askAdminPassword('Admin Password');
           if (!password) {
-            $('net').textContent = 'Admin password entry was cancelled.';
+            location.href = '/';
             return;
           }
           cachedPassword = password;
