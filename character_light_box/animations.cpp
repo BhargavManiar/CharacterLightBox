@@ -228,7 +228,7 @@ void animMatrixRain() {
   wait(130);
 }
 
-// ----- Breathing: whole matrix fades in and out, changing colour each breath -----
+// ----- Breathing: whole matrix fades in and out, new colour each breath -----
 void animBreathe() {
   static uint8_t hue = 0;
   for (int step = 0; step < 256 && !shouldStop(); step += 2) {
