@@ -228,14 +228,16 @@ void animMatrixRain() {
   wait(130);
 }
 
-// ----- Breathing: whole matrix fades in and out in the selected colour -----
+// ----- Breathing: whole matrix fades in and out, changing colour each breath -----
 void animBreathe() {
+  static uint8_t hue = 0;
   for (int step = 0; step < 256 && !shouldStop(); step += 2) {
     float b = (sinf(step * 2.0f * PI / 256.0f - PI / 2.0f) + 1.0f) / 2.0f;   // 0..1
-    strip.fill(scaleColor(strip.Color(solidR, solidG, solidB), 15 + (int)(b * 240)));
+    strip.fill(scaleColor(rainbowColor(hue), 15 + (int)(b * 240)));
     strip.show();
     wait(15);
   }
+  hue += 32;
 }
 
 // ----- Colour fade: whole matrix slowly fades from one solid colour to the next -----
@@ -307,7 +309,7 @@ Animation animations[] = {
   { "Twinkle",          animTwinkle,        false },
   { "Scanner",          animScanner,        true  },
   { "Matrix Rain",      animMatrixRain,     false },
-  { "Breathing",        animBreathe,        true  },
+  { "Breathing",        animBreathe,        false },
   { "Colour Fade",      animColourFade,     false },
   { "Police",           animPolice,         false },
   { "Chase",            animChase,          true  },
