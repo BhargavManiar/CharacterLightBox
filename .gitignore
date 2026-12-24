@@ -76,3 +76,5 @@ secrets.h
 build
 build_cli
 config.conf
+release
+release.tar
