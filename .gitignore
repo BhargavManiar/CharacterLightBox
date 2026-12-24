@@ -74,5 +74,5 @@ $RECYCLE.BIN/
 
 secrets.h
 build
-build-cli
+build_cli
 config.conf
