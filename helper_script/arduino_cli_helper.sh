@@ -31,6 +31,8 @@ OUTPUT_PATH=$(jq -r '.output' "$ARDUINO_CONFIG")
 
 # Resolve sketch directory
 SKETCH_DIR="$WORKSPACE_DIR/$(dirname "$SKETCH")"
+SKETCH_NAME="$(basename "$SKETCH" .ino)"
+BUILD_DIR="$SKETCH_DIR/build_cli"
 
 # Build command
 ARGS=(
@@ -41,8 +43,6 @@ ARGS=(
 if [[ -n "$BOARD_OPTIONS" ]]; then
     ARGS+=(--board-options "$BOARD_OPTIONS")
 fi
-
-ARGS+=(--build-path "$OUTPUT_PATH")
 
 
 # --------------------------------------------------
@@ -208,12 +208,14 @@ fi
 
 compile() {
 
+    mkdir -p "$BUILD_DIR"
+
     if [[ "$CLEAN_BUILD" == true ]]; then
         echo "Clean compile..."
-        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build_cli"
+        arduino-cli compile --clean "${ARGS[@]}" "$SKETCH_DIR" --build-path "$BUILD_DIR"
     else
         echo "Compiling..."
-        arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$SKETCH_DIR/build_cli"
+        arduino-cli compile "${ARGS[@]}" "$SKETCH_DIR" --build-path "$BUILD_DIR"
     fi
 
 }
@@ -229,13 +231,13 @@ upload() {
         wireless)
             echo "Uploading wirelessly..."
             echo "Target IP: $IP_ADDRESS"
-            arduino-cli upload -p $IP_ADDRESS --protocol network --fqbn $FQBN --upload-field password=$PASSWORD --input-file ./character_light_box/build_cli/character_light_box.ino.bin
+            arduino-cli upload -p "$IP_ADDRESS" --protocol network --fqbn "$FQBN" --upload-field password="$PASSWORD" --input-file "$BUILD_DIR/$SKETCH_NAME.ino.bin"
             ;;
 
         cable)
             echo "Uploading over cable..."
             echo "COM Port: $COM_PORT"
-            arduino-cli upload -p $COM_PORT --fqbn $FQBN --input-file character_light_box/build_cli/character_light_box.ino.bin
+            arduino-cli upload -p "$COM_PORT" --fqbn "$FQBN" --input-file "$BUILD_DIR/$SKETCH_NAME.ino.bin"
             ;;
 
     esac
