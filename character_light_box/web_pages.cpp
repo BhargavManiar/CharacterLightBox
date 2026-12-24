@@ -23,7 +23,9 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
 <body ontouchstart="">
   <main class="wrap">
-    <h1 class="page-title">Character Light Box<img src="/favicon.svg" alt=""></h1>
+    <h1 class="page-title">Character Light Box<img src="/favicon.svg" alt="">
+      <button class="help-button" type="button" aria-label="How to add this page to your Home Screen" aria-haspopup="dialog" onclick="$('clipDialog').showModal()">?</button>
+    </h1>
 
     <section>
       <h2>Animations</h2>
@@ -58,6 +60,16 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
     <p class="links"><a href="settings">Settings</a></p>
   </main>
+
+  <dialog id="clipDialog" class="clip-dialog">
+    <h3>Add to Home Screen</h3>
+    <ol>
+      <li>Open this page in Safari on your iPhone or iPad.</li>
+      <li>Tap the <strong>Share</strong> button.</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+    </ol>
+    <button type="button" class="primary" onclick="$('clipDialog').close()">Done</button>
+  </dialog>
 
   <script>
     const $ = id => document.getElementById(id);
@@ -598,6 +610,16 @@ h1 {
   flex: none;
 }
 
+.help-button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border-radius: 50%;
+  font-size: .9em;
+}
+
 h2 {
   margin: 30px 0 10px;
   font-size: 1.1em;
@@ -886,6 +908,24 @@ dialog::backdrop {
 dialog p {
   color: #aaa;
   font-size: .92em;
+}
+
+.clip-dialog {
+  text-align: left;
+}
+
+.clip-dialog h3 {
+  text-align: center;
+}
+
+.clip-dialog ol {
+  padding-left: 22px;
+  color: #aaa;
+  font-size: .92em;
+}
+
+.clip-dialog li {
+  margin: 10px 0;
 }
 
 .row {
