@@ -21,9 +21,8 @@ static void setAdminPw(const char* s) {
 void credentialsBegin() {
   Preferences p;
   p.begin("led", false);
-#if RESET_CREDENTIALS_ON_BOOT
+#if RESET_SAVED_DATA_ON_BOOT
   p.clear();  
-
   Serial.println("Saved Wi-Fi, admin password and preferences cleared (RESET_CREDENTIALS_ON_BOOT)");
 #endif
   String pw = p.getString("adminpw", OTA_PASSWORD);
