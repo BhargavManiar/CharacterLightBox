@@ -22,10 +22,9 @@ void credentialsBegin() {
   Preferences p;
   p.begin("led", false);
 #if RESET_CREDENTIALS_ON_BOOT
-  p.remove("wssid");
-  p.remove("wpass");
-  p.remove("adminpw");
-  Serial.println("Saved WiFi and admin password cleared (RESET_CREDENTIALS_ON_BOOT)");
+  p.clear();  
+
+  Serial.println("Saved Wi-Fi, admin password and preferences cleared (RESET_CREDENTIALS_ON_BOOT)");
 #endif
   String pw = p.getString("adminpw", OTA_PASSWORD);
   p.end();
