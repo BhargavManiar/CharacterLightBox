@@ -272,7 +272,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
     <section>
       <h2 id="firmware">Update Firmware</h2>
-      <p class="muted">Firmware file (.bin.ino)</p>
+      <p class="muted">Firmware file (.ino.bin)</p>
       <input id="fw" type="file" accept=".bin">
       <progress id="fbar" value="0" max="100"></progress>
       <button class="primary" onclick="uploadFw()">Upload Firmware</button>
