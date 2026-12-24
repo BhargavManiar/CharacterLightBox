@@ -181,7 +181,7 @@ void animTwinkle() {
   wait(40);
 }
 
-// ----- Scanner: coloured bar sweeping left and right with a fading trail -----
+// ----- Scanner: bar sweeping left and right with a fading trail -----
 void animScanner() {
   static int pos = 0, dir = 1;
   fbFade(150);
