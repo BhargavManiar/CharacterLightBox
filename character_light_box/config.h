@@ -33,6 +33,6 @@ const bool    kMatrixVertical = false;
 // ---------- Wi-Fi setup and passwords ----------
 // Forget the saved Wi-Fi network and admin password (back to the defaults in secrets.h).
 // Set to 1, upload once, then set back to 0. Handy if you forget the password.
-#define RESET_SAVED_DATA_ON_BOOT  1
+#define RESET_SAVED_DATA_ON_BOOT   0
 #define WIFI_CONNECT_TIMEOUT_MS    20000    // how long to try at boot before opening the setup network
 #define WIFI_OFFLINE_SETUP_MS      120000   // Wi-Fi lost for this long while running: open the setup network
