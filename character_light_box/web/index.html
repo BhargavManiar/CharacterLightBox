@@ -17,7 +17,9 @@
 
 <body ontouchstart="">
   <main class="wrap">
-    <h1 class="page-title">Character Light Box<img src="/favicon.svg" alt=""></h1>
+    <h1 class="page-title">Character Light Box<img src="/favicon.svg" alt="">
+      <button class="help-button" type="button" aria-label="How to add this page to your Home Screen" aria-haspopup="dialog" onclick="$('clipDialog').showModal()">?</button>
+    </h1>
 
     <section>
       <h2>Animations</h2>
@@ -52,6 +54,16 @@
 
     <p class="links"><a href="settings">Settings</a></p>
   </main>
+
+  <dialog id="clipDialog" class="clip-dialog">
+    <h3>Add to Home Screen</h3>
+    <ol>
+      <li>Open this page in Safari on your iPhone or iPad.</li>
+      <li>Tap the <strong>Share</strong> button.</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+    </ol>
+    <button type="button" class="primary" onclick="$('clipDialog').close()">Done</button>
+  </dialog>
 
   <script>
     const $ = id => document.getElementById(id);
