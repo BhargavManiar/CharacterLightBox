@@ -50,6 +50,12 @@
       <button class="primary" id="go">Upload Firmware</button>
     </section>
 
+    <section>
+      <h2>Factory Reset</h2>
+      <p class="muted">Clears saved Wi-Fi, admin password, schedules, and LED settings. The board will restart using its defaults.</p>
+      <button class="danger" id="factoryReset">Clear Saved Data</button>
+    </section>
+
     <pre class="log" id="log"></pre>
   </main>
 
@@ -79,7 +85,8 @@
       0xE5: 'Device is busy with another update',
       0xE6: 'Device rejected the request',
       0xE8: 'The board could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the board',
-      0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
+      0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again',
+      0xE9: 'The board could not clear saved data'
     };
 
     const $ = id => document.getElementById(id);
@@ -423,6 +430,35 @@
       wifiSession = null;
     }
 
+    async function factoryReset() {
+      if (!confirm('Clear all saved data and restart the board? This also resets the Wi-Fi and admin password.')) return;
+      const current = await askPassword();
+      if (!current) { log('Cancelled: the admin password is needed.'); return; }
+
+      const s = await wifiConnect();
+      const nv = await s.nonceChar.readValue();
+      const nonce = new Uint8Array(nv.buffer, nv.byteOffset, nv.byteLength).slice();
+      if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
+      const sealed = await sealForBoard(current, 'ledmatrix-wipe', nonce, new Uint8Array());
+
+      log('Clearing saved data; the board will restart...');
+      const result = new Promise((resolve, reject) => {
+        const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the board')); }, 30000);
+        s.onStatus = v => {
+          const st = v.getUint8(0);
+          if (st === 0x0A || st >= 0xE0) { clearTimeout(t); s.onStatus = null; resolve(v); }
+        };
+      });
+      await s.ctrl.writeValueWithResponse(concat(new Uint8Array([0x07]), sealed));
+      const st = (await result).getUint8(0);
+      if (st === 0xE0) cachedPassword = '';
+      if (st !== 0x0A) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
+
+      log('Saved data cleared. The board is restarting with its defaults.');
+      try { s.device.gatt.disconnect(); } catch (e) { }
+      wifiSession = null;
+    }
+
     function guarded(button, fn) {
       button.onclick = async () => {
         button.disabled = true;
@@ -433,6 +469,7 @@
     guarded($('wifiScan'), wifiScan);
     guarded($('wifiSend'), wifiSend);
     guarded($('pwChange'), passwordChange);
+    guarded($('factoryReset'), factoryReset);
     $('ssid').onchange = ssidChanged;
     ssidChanged();
 

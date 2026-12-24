@@ -315,6 +315,13 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       <p class="status" id="fmsg"></p>
     </section>
 
+    <section>
+      <h2>Factory Reset</h2>
+      <p class="muted">Clears saved Wi-Fi, admin password, schedules, and LED settings. The board will restart using its defaults.</p>
+      <button class="danger" onclick="factoryReset()">Clear Saved Data</button>
+      <p class="status" id="rmsg"></p>
+    </section>
+
     <p class="links"><a href="/">Back</a></p>
   </main>
 
@@ -478,6 +485,17 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
           $('np1').value = $('np2').value = '';
         }
       } catch (e) { $('pmsg').textContent = e.message; }
+    }
+
+    async function factoryReset() {
+      if (!confirm('Clear all saved data and restart the board? This also resets the Wi-Fi and admin password.')) return;
+      $('rmsg').textContent = 'Clearing saved data...';
+      try {
+        const r = await post('/factory-reset', {});
+        $('rmsg').textContent = r.text;
+      } catch (e) {
+        $('rmsg').textContent = e.message;
+      }
     }
 
     // ---------- firmware update ----------

@@ -34,6 +34,7 @@
 //        SCAN   = 0x05 : the board replies with SCAN_ITEM notifications, then SCAN_DONE
 //        PASSWORD = 0x06, AES-256-GCM(ciphertext + tag) of [newLen][new password], same scheme but the key salt is
 //                 "ledmatrix-pass" + nonce and the key comes from the CURRENT admin password (so decrypting proves it)
+//   FACTORY_RESET = 0x07, AES-256-GCM tag over an empty payload, key salt "ledmatrix-wipe" + nonce
 //   READY notification  = 0x00, chunk(2), window(2)   chunk = bytes per write, window = max unacknowledged bytes
 //   ACK    notification = 0x02, bytesReceived(4)       sent every few KB (and repeated while idle)
 //   RESEND notification = 0x03, expectedOffset(4)      a packet was missed: continue from this offset
@@ -43,13 +44,13 @@
 #define CTRL_UUID    "d7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c03"
 #define DATA_UUID    "d7a3a8e0-4b6f-4a3e-9c1d-5e2f8b7a1c04"
 
-enum : uint8_t { CMD_START = 0x01, CMD_END = 0x02, CMD_ABORT = 0x03, CMD_WIFI = 0x04, CMD_SCAN = 0x05, CMD_PASSWORD = 0x06 };
+enum : uint8_t { CMD_START = 0x01, CMD_END = 0x02, CMD_ABORT = 0x03, CMD_WIFI = 0x04, CMD_SCAN = 0x05, CMD_PASSWORD = 0x06, CMD_FACTORY_RESET = 0x07 };
 enum : uint8_t {
   ST_READY = 0x00, ST_DONE = 0x01,
   ST_BAD_AUTH = 0xE0, ST_BEGIN_FAIL = 0xE1, ST_WRITE_FAIL = 0xE2,
   ST_CRC_FAIL = 0xE3, ST_SIZE_FAIL = 0xE4, ST_BUSY = 0xE5, ST_BAD_REQUEST = 0xE6, ST_OVERRUN = 0xE7
 };
-enum : uint8_t { ST_ACK = 0x02, ST_RESEND = 0x03, ST_SCAN_ITEM = 0x06, ST_SCAN_DONE = 0x07, ST_WIFI_OK = 0x08, ST_PASSWORD_OK = 0x09, ST_WIFI_FAIL = 0xE8 };
+enum : uint8_t { ST_ACK = 0x02, ST_RESEND = 0x03, ST_SCAN_ITEM = 0x06, ST_SCAN_DONE = 0x07, ST_WIFI_OK = 0x08, ST_PASSWORD_OK = 0x09, ST_RESET_OK = 0x0A, ST_WIFI_FAIL = 0xE8, ST_RESET_FAIL = 0xE9 };
 #define QUEUE_DEPTH 40
 
 #if BLE_OTA_ENABLED
@@ -330,7 +331,7 @@ enum SealResult { SEAL_OK, SEAL_BAD_REQUEST, SEAL_BAD_AUTH };
 // commands apart, so a packet made for one command can't be replayed as another.
 // A successful decrypt proves the sender knows the current admin password.
 static SealResult openSealed(const Item* it, const char* purpose, uint8_t* plain, size_t* plainLen) {
-  if (it->len < 1 + 2 + 16 || it->len > 1 + 97 + 16) return SEAL_BAD_REQUEST;
+  if (it->len < 1 + 16 || it->len > 1 + 97 + 16) return SEAL_BAD_REQUEST;
   size_t n = it->len - 1 - 16;
   if (!nonceValid) return SEAL_BAD_AUTH;
   nonceValid = false;                                              // each challenge works once
@@ -370,6 +371,7 @@ static void handleWifi(const Item* it) {
     return;
   }
 
+  if (n < 2) { notifyStatus(ST_BAD_REQUEST); return; }
   size_t ssidLen = plain[0];
   if (1 + ssidLen + 1 > n) { notifyStatus(ST_BAD_REQUEST); return; }
   size_t pwLen = plain[1 + ssidLen];
@@ -416,6 +418,7 @@ static void handlePassword(const Item* it) {
     notifyStatus(sr == SEAL_BAD_AUTH ? ST_BAD_AUTH : ST_BAD_REQUEST);
     return;
   }
+  if (n < 1) { notifyStatus(ST_BAD_REQUEST); return; }
   size_t len = plain[0];
   if (len < ADMIN_PASSWORD_MIN || len > ADMIN_PASSWORD_MAX || 1 + len != n) { notifyStatus(ST_BAD_REQUEST); return; }
 
@@ -429,6 +432,30 @@ static void handlePassword(const Item* it) {
   otaApplyPassword();
   DBG("BLE OTA: admin password changed\n");
   notifyStatus(ST_PASSWORD_OK);
+}
+
+static void handleFactoryReset(const Item* it) {
+  if (receiving || otaActive) { notifyStatus(ST_BUSY); return; }
+  uint8_t plain[1];
+  size_t n = 0;
+  SealResult sr = openSealed(it, "ledmatrix-wipe", plain, &n);
+  if (sr != SEAL_OK) {
+    DBG("BLE OTA: factory reset request rejected\n");
+    notifyStatus(sr == SEAL_BAD_AUTH ? ST_BAD_AUTH : ST_BAD_REQUEST);
+    return;
+  }
+  if (n != 0) { notifyStatus(ST_BAD_REQUEST); return; }
+
+  setSettingsSavingEnabled(false);
+  if (!clearLedPreferences()) {
+    setSettingsSavingEnabled(true);
+    notifyStatus(ST_RESET_FAIL);
+    return;
+  }
+  DBG("BLE OTA: saved data cleared, restarting\n");
+  notifyStatus(ST_RESET_OK);
+  vTaskDelay(pdMS_TO_TICKS(800));
+  ESP.restart();
 }
 
 static void handleScanCmd() {
@@ -471,6 +498,7 @@ static void handleCtrl(const Item* it) {
     case CMD_ABORT: abortQuietly();  break;
     case CMD_WIFI:  handleWifi(it);  break;
     case CMD_PASSWORD: handlePassword(it); break;
+    case CMD_FACTORY_RESET: handleFactoryReset(it); break;
     case CMD_SCAN:  handleScanCmd(); break;
   }
 }
