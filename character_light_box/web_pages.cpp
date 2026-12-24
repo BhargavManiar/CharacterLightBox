@@ -87,6 +87,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
         </div>
       </li>
     </ol>
+    <p class="clip-note"><strong>App updates:</strong> To get the latest version, remove this web clip from your Home Screen, then add it again using the steps above.</p>
     <button type="button" class="primary" onclick="$('clipDialog').close()">Done</button>
   </dialog>
 
@@ -968,6 +969,14 @@ dialog p {
 .clip-dialog li {
   margin: 10px 0;
   counter-increment: clip-step;
+}
+
+.clip-dialog .clip-note {
+  margin: 14px 0;
+  padding: 10px;
+  border-radius: var(--radius-small);
+  background: var(--field);
+  font-size: .85em;
 }
 
 .clip-step {

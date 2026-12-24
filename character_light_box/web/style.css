@@ -401,6 +401,14 @@ dialog p {
   counter-increment: clip-step;
 }
 
+.clip-dialog .clip-note {
+  margin: 14px 0;
+  padding: 10px;
+  border-radius: var(--radius-small);
+  background: var(--field);
+  font-size: .85em;
+}
+
 .clip-step {
   display: flex;
   align-items: center;
