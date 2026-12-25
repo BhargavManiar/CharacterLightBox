@@ -212,7 +212,7 @@ const char WEB_INDEX_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       fetch('/schedule?save=1&ev=' + encodeURIComponent(ev)).then(r => r.json()).then(p => { schDirty = false; schShow(p, true); });
     }
 
-    // ---------- current state from the board ----------
+    // ---------- current state from the Character Light Box ----------
     function loadState() {
       fetch('/state').then(r => r.json()).then(s => {
         const pct = Math.max(1, Math.round(s.brightness * 100 / 255));
@@ -317,7 +317,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
 
     <section>
       <h2>Factory Reset</h2>
-      <p class="muted">Clears saved Wi-Fi, admin password, schedules, and LED settings. The board will restart using its defaults.</p>
+      <p class="muted">Clears saved Wi-Fi, admin password, schedules, and LED settings. The Character Light Box will restart using its defaults.</p>
       <button class="danger" onclick="factoryReset()">Clear Saved Data</button>
       <p class="status" id="rmsg"></p>
     </section>
@@ -468,7 +468,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
       } catch (e) {
         $('wmsg').textContent = e.message === 'Admin password entry was cancelled.'
           ? e.message
-          : 'The board is restarting. Reconnect your phone to your normal Wi-Fi, then open http://' + host + '.local';
+          : 'The Character Light Box is restarting. Reconnect your phone to your normal Wi-Fi, then open http://' + host + '.local';
       }
     }
 
@@ -488,7 +488,7 @@ const char WEB_SETTINGS_HTML[] PROGMEM = R"WEB0(<!DOCTYPE html>
     }
 
     async function factoryReset() {
-      if (!confirm('Clear all saved data and restart the board? This also resets the Wi-Fi and admin password.')) return;
+      if (!confirm('Clear all saved data and restart the Character Light Box? This also resets the Wi-Fi and admin password.')) return;
       $('rmsg').textContent = 'Clearing saved data...';
       try {
         const r = await post('/factory-reset', {});

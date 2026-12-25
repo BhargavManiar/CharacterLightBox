@@ -206,7 +206,7 @@
       fetch('/schedule?save=1&ev=' + encodeURIComponent(ev)).then(r => r.json()).then(p => { schDirty = false; schShow(p, true); });
     }
 
-    // ---------- current state from the board ----------
+    // ---------- current state from the Character Light Box ----------
     function loadState() {
       fetch('/state').then(r => r.json()).then(s => {
         const pct = Math.max(1, Math.round(s.brightness * 100 / 255));

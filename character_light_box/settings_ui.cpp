@@ -100,7 +100,7 @@ static void handleWifiSave() {
     return;
   }
   wifiSave(ssid, pw);
-  server.send(200, "text/plain", "Saved. The board is restarting to join the network.");
+  server.send(200, "text/plain", "Saved. The Character Light Box is restarting to join the network.");
   delay(800);                                         // let the reply go out
   ESP.restart();
 }
