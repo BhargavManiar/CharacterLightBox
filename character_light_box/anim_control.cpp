@@ -82,14 +82,19 @@ void loadSavedSettings() {
 // for 2 seconds before writing to flash (keeps flash wear down).
 static volatile bool     settingsDirty = false;
 static volatile uint32_t settingsChangedMs = 0;
+static volatile bool     settingsSavingEnabled = true;
 
 void settingsChanged() {
   settingsChangedMs = millis();
   settingsDirty = true;
 }
 
+void setSettingsSavingEnabled(bool enabled) {
+  settingsSavingEnabled = enabled;
+}
+
 void settingsLoop() {
-  if (!settingsDirty || millis() - settingsChangedMs < 2000) return;
+  if (!settingsSavingEnabled || !settingsDirty || millis() - settingsChangedMs < 2000) return;
   settingsDirty = false;
   Preferences p;
   p.begin("led", false);

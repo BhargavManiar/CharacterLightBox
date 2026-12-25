@@ -2,6 +2,7 @@
 #include <WebServer.h>
 #include "settings_ui.h"
 #include "web_ui.h"
+#include "anim_control.h"
 #include "wifi_setup.h"
 #include "credentials.h"
 #include "ota.h"
@@ -99,7 +100,7 @@ static void handleWifiSave() {
     return;
   }
   wifiSave(ssid, pw);
-  server.send(200, "text/plain", "Saved. The board is restarting to join the network.");
+  server.send(200, "text/plain", "Saved. The Character Light Box is restarting to join the network.");
   delay(800);                                         // let the reply go out
   ESP.restart();
 }
@@ -121,6 +122,19 @@ static void handlePassword() {
                                  "The setup network switches to it after the next restart.");
 }
 
+static void handleFactoryReset() {
+  if (!requireAuth()) return;
+  setSettingsSavingEnabled(false);
+  if (!clearLedPreferences()) {
+    setSettingsSavingEnabled(true);
+    server.send(500, "text/plain", "Could not clear saved data.");
+    return;
+  }
+  server.send(200, "text/plain", "Saved data cleared. The board is restarting.");
+  delay(800);
+  ESP.restart();
+}
+
 static void handleNotFound() {
   if (networkInSetupMode()) {                         // captive portal: send any address to the setup page
     server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/settings");
@@ -138,5 +152,6 @@ void settingsUiRegisterRoutes() {
   server.on("/scan", handleScan);
   server.on("/wifi/save", HTTP_POST, handleWifiSave);
   server.on("/password", HTTP_POST, handlePassword);
+  server.on("/factory-reset", HTTP_POST, handleFactoryReset);
   server.onNotFound(handleNotFound);
 }

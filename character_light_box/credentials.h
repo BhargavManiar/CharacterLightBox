@@ -9,6 +9,7 @@ void   credentialsBegin();                              // call once at boot, be
 String wifiSsid();                                      // saved network, else WIFI_SSID from secrets.h ("" = none)
 String wifiPassword();
 void   wifiSave(const String& ssid, const String& password);
+bool   clearLedPreferences();                            // clears all saved data in the "led" namespace
 
 void   adminPasswordCopy(char* out, size_t outSize);    // the current admin password
 bool   adminPasswordMatches(const String& candidate);   // constant-time comparison

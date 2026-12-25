@@ -55,6 +55,14 @@ void wifiSave(const String& ssid, const String& password) {
   p.end();
 }
 
+bool clearLedPreferences() {
+  Preferences p;
+  if (!p.begin("led", false)) return false;
+  bool cleared = p.clear();
+  p.end();
+  return cleared;
+}
+
 void adminPasswordCopy(char* out, size_t outSize) {
   strncpy(out, adminPw, outSize - 1);
   out[outSize - 1] = 0;

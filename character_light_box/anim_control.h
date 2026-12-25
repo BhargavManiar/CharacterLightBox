@@ -16,6 +16,7 @@ void selectAnimation(int n);        // use this (not currentAnim = n) when the U
 void loadSavedSettings();           // at boot: restore last animation, brightness, solid colour, fade time
 void settingsChanged();             // call after changing brightness/colour/fade; saved shortly after
 void settingsLoop();                // call from loop(): writes pending changes to flash
+void setSettingsSavingEnabled(bool enabled);
 
 bool shouldStop();                  // true when the user has picked another animation
 void wait(uint32_t ms);             // delay() replacement that returns early on shouldStop()

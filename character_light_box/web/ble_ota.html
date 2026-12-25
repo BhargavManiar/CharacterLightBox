@@ -50,6 +50,12 @@
       <button class="primary" id="go">Upload Firmware</button>
     </section>
 
+    <section>
+      <h2>Factory Reset</h2>
+      <p class="muted">Clears saved Wi-Fi, admin password, schedules, and LED settings. The Character Light Box will restart using its defaults.</p>
+      <button class="danger" id="factoryReset">Clear Saved Data</button>
+    </section>
+
     <pre class="log" id="log"></pre>
   </main>
 
@@ -78,8 +84,9 @@
       0xE4: 'Size mismatch: the transfer was incomplete',
       0xE5: 'Device is busy with another update',
       0xE6: 'Device rejected the request',
-      0xE8: 'The board could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the board',
-      0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again'
+      0xE8: 'The Character Light Box could not join that Wi-Fi network. Check the Wi-Fi password, and that the network is 2.4 GHz and in range of the Character Light Box',
+      0xE7: 'Device buffer overrun: data arrived faster than it could be written, try again',
+      0xE9: 'The Character Light Box could not clear saved data'
     };
 
     const $ = id => document.getElementById(id);
@@ -87,7 +94,7 @@
     const log = m => { logEl.textContent += m + '\n'; logEl.scrollTop = logEl.scrollHeight; };
 
     // ---- admin password pop-up ----
-    // Remembered only in memory while this page stays open, and forgotten if the board says it was wrong.
+    // Remembered only in memory while this page stays open, and forgotten if the Character Light Box says it was wrong.
     let cachedPassword = '';
     function askPassword() {
       if (cachedPassword) return Promise.resolve(cachedPassword);
@@ -280,7 +287,7 @@
 
 
     // ---------------- Wi-Fi setup over Bluetooth ----------------
-    // Encrypts a command for the board. Key = PBKDF2-HMAC-SHA256(admin password, purpose + nonce), cipher = AES-256-GCM.
+    // Encrypts a command for the Character Light Box. Key = PBKDF2-HMAC-SHA256(admin password, purpose + nonce), cipher = AES-256-GCM.
     // 'purpose' is a 14-character label that keeps keys for different commands apart.
     async function sealForBoard(adminPw, purpose, nonce, plain) {
       const enc = new TextEncoder();
@@ -314,7 +321,7 @@
 
     async function wifiScan() {
       const s = await wifiConnect();
-      log('Scanning for Wi-Fi networks near the board (a few seconds)...');
+      log('Scanning for Wi-Fi networks near the Character Light Box (a few seconds)...');
       const nets = [];
       const done = new Promise((resolve, reject) => {
         const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the scan to finish')); }, 25000);
@@ -367,9 +374,9 @@
       const plain = concat(new Uint8Array([ssidB.length]), ssidB, new Uint8Array([pwB.length]), pwB);
       const sealed = await sealForBoard(adminPw, 'ledmatrix-wifi', nonce, plain);
 
-      log(`Sending the login for "${ssid}"; the board will test it (up to 15 s)...`);
+      log(`Sending the login for "${ssid}"; the Character Light Box will test it (up to 15 s)...`);
       const result = new Promise((resolve, reject) => {
-        const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the board')); }, 40000);
+        const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the Character Light Box')); }, 40000);
         s.onStatus = v => {
           const st = v.getUint8(0);
           if (st === 0x08 || st >= 0xE0) { clearTimeout(t); s.onStatus = null; resolve(v); }
@@ -381,8 +388,8 @@
       if (st === 0xE0) cachedPassword = '';                    // wrong password: ask again next time
       if (st !== 0x08) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
       const ip = [1, 2, 3, 4].map(i => v.getUint8(i)).join('.');
-      log(`Success! The board joined "${ssid}" and got the address ${ip}. It saved the login and is restarting.`);
-      log(`Connect your phone or computer to "${ssid}" and open http://${ip}/ (or the board's .local name).`);
+      log(`Success! The Character Light Box joined "${ssid}" and got the address ${ip}. It saved the login and is restarting.`);
+      log(`Connect your phone or computer to "${ssid}" and open http://${ip}/ (or the Character Light Box's .local name).`);
       try { s.device.gatt.disconnect(); } catch (e) { }
       wifiSession = null;
     }
@@ -404,7 +411,7 @@
       const sealed = await sealForBoard(current, 'ledmatrix-pass', nonce, concat(new Uint8Array([npB.length]), npB));
       log('Sending the new password (encrypted)...');
       const result = new Promise((resolve, reject) => {
-        const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the board')); }, 30000);
+        const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the Character Light Box')); }, 30000);
         s.onStatus = v => {
           const st = v.getUint8(0);
           if (st === 0x09 || st >= 0xE0) { clearTimeout(t); s.onStatus = null; resolve(v); }
@@ -423,6 +430,35 @@
       wifiSession = null;
     }
 
+    async function factoryReset() {
+      if (!confirm('Clear all saved data and restart the Character Light Box? This also resets the Wi-Fi and admin password.')) return;
+      const current = await askPassword();
+      if (!current) { log('Cancelled: the admin password is needed.'); return; }
+
+      const s = await wifiConnect();
+      const nv = await s.nonceChar.readValue();
+      const nonce = new Uint8Array(nv.buffer, nv.byteOffset, nv.byteLength).slice();
+      if (nonce.length !== 16) throw new Error('Unexpected challenge length from the device');
+      const sealed = await sealForBoard(current, 'ledmatrix-wipe', nonce, new Uint8Array());
+
+      log('Clearing saved data; the Character Light Box will restart...');
+      const result = new Promise((resolve, reject) => {
+        const t = setTimeout(() => { s.onStatus = null; reject(new Error('Timed out waiting for the Character Light Box')); }, 30000);
+        s.onStatus = v => {
+          const st = v.getUint8(0);
+          if (st === 0x0A || st >= 0xE0) { clearTimeout(t); s.onStatus = null; resolve(v); }
+        };
+      });
+      await s.ctrl.writeValueWithResponse(concat(new Uint8Array([0x07]), sealed));
+      const st = (await result).getUint8(0);
+      if (st === 0xE0) cachedPassword = '';
+      if (st !== 0x0A) throw new Error(STATUS[st] || `Device error 0x${st.toString(16)}`);
+
+      log('Saved data cleared. The Character Light Box is restarting with its defaults.');
+      try { s.device.gatt.disconnect(); } catch (e) { }
+      wifiSession = null;
+    }
+
     function guarded(button, fn) {
       button.onclick = async () => {
         button.disabled = true;
@@ -433,6 +469,7 @@
     guarded($('wifiScan'), wifiScan);
     guarded($('wifiSend'), wifiSend);
     guarded($('pwChange'), passwordChange);
+    guarded($('factoryReset'), factoryReset);
     $('ssid').onchange = ssidChanged;
     ssidChanged();
 
